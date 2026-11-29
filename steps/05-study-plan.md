@@ -23,7 +23,9 @@ candidato chegue à entrevista falando com segurança sobre eles.
      GitHub Actions). É por onde o estudo começa.
    - **Conteúdo:** de 2 a 4 fontes, dando preferência a documentação oficial e
      tutoriais oficiais (Microsoft Learn, docs do produto). Só cite link que
-     você abriu ou conhece com segurança.
+     você abriu ou conhece com segurança. Escreva cada fonte como **link
+     clicável em Markdown, com título curto**: `[Bicep: visão geral](https://…)`,
+     nunca a URL solta. Em tabela, separe as fontes com ` · `.
    - **Mini-projeto:** algo pequeno e real que ele possa mostrar ou citar.
      Quando possível, junte vários gaps num repositório só.
    - **Tempo estimado**, em horas.

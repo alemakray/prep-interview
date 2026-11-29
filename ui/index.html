@@ -1,0 +1,2179 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="token" content="__TOKEN__">
+<meta name="api-version" content="__API_VERSION__">
+<title>prep-interview</title>
+<style>
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --panel-2: #f0f2f5; --border: #e2e5ea;
+  --text: #1c2230; --muted: #667085; --accent: #4f46e5; --accent-soft: #eef0ff;
+  --ok: #059669; --warn: #d97706; --bad: #dc2626; --user: #eef0ff; --code: #f3f4f6;
+  --mark: #fff3bf; --shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08);
+  --chat-w: 440px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1218; --panel: #161a22; --panel-2: #1d222c; --border: #2a303c;
+    --text: #e6e8ec; --muted: #98a2b3; --accent: #8b85ff; --accent-soft: #23234a;
+    --ok: #34d399; --warn: #fbbf24; --bad: #f87171; --user: #23234a; --code: #1f2430;
+    --mark: #4a3f12; --shadow: none;
+  }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--text); font: 14px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+button, select, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+
+/* ---------- layout: index | documents (tabs) | resizer | chat ---------- */
+.app { display: grid; grid-template-columns: 250px minmax(0, 1fr) 5px var(--chat-w); grid-template-rows: 48px minmax(0, 1fr); height: 100vh; }
+.app.chat-hidden { grid-template-columns: 250px minmax(0, 1fr) 0 0; }
+.app.chat-hidden #chat, .app.chat-hidden #resizer { display: none; }
+.app.chat-max { grid-template-columns: 250px 0 5px minmax(0, 1fr); }
+.app.chat-max #docs { display: none; }
+#sidebar { grid-column: 1; grid-row: 2; } #docs { grid-column: 2; grid-row: 2; }
+#resizer { grid-column: 3; grid-row: 2; } #chat { grid-column: 4; grid-row: 2; }
+header { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 0 12px;
+  background: var(--panel); border-bottom: 1px solid var(--border); }
+header .brand { font-weight: 700; font-size: 15px; }
+header .spacer { flex: 1; }
+header .meta { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.btn { border: 1px solid var(--border); background: var(--panel); border-radius: 8px; padding: 5px 11px; }
+.btn:hover { background: var(--panel-2); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.danger { color: var(--bad); }
+.btn.icon { padding: 3px 8px; }
+.btn:disabled { opacity: .5; cursor: default; }
+select.btn { padding: 4px 8px; }
+
+aside { background: var(--panel); border-right: 1px solid var(--border); overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+.section-title { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; margin: 0 0 6px; display: flex; justify-content: space-between; align-items: center; }
+.card { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--panel); }
+.company { margin-bottom: 8px; }
+.company.active { border-color: var(--accent); }
+.company .name { font-weight: 600; }
+.roles { margin: 6px 0 0; padding-left: 18px; }
+.roles { list-style: none; padding-left: 0; }
+.roles li { padding: 0; margin: 2px 0; border-radius: 6px; }
+.roles li.active { background: var(--accent-soft); }
+.job-head { display: flex; gap: 4px; align-items: flex-start; cursor: pointer; padding: 4px 6px; border-radius: 6px; }
+.roles li:not(.active) .job-head:hover { background: var(--panel-2); }
+.chev { color: var(--muted); width: 12px; flex: none; line-height: 20px; font-size: 11px; }
+.files.nested { padding: 2px 6px 8px 22px; border-left: 1px solid var(--border); margin-left: 12px; }
+.files.nested a { color: var(--text); }
+.files.nested a:hover, .files.nested a.open { color: var(--accent); }
+.del-job { margin-top: 6px; border: 0; background: none; color: var(--bad); font-size: 12px; padding: 2px 0; opacity: .8; }
+.del-job:hover { opacity: 1; text-decoration: underline; }
+.roles .role { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.roles .row { display: flex; gap: 6px; align-items: center; margin-top: 3px; flex-wrap: wrap; }
+.pill { font-size: 11px; border-radius: 999px; padding: 1px 8px; background: var(--panel-2); color: var(--muted); }
+.pill.score.good { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
+.pill.score.mid { background: color-mix(in srgb, var(--warn) 15%, transparent); color: var(--warn); }
+.pill.score.low { background: color-mix(in srgb, var(--bad) 15%, transparent); color: var(--bad); }
+.pill.event { color: var(--accent); background: var(--accent-soft); }
+.pill.pill-br { color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent); font-weight: 600; }
+.files a { display: block; padding: 3px 6px; margin: 0 -6px; border-radius: 6px; color: var(--accent); text-decoration: none; font-size: 13px; cursor: pointer; }
+.files a:hover { background: var(--panel-2); }
+.files a.open { background: var(--accent-soft); }
+.empty { color: var(--muted); font-size: 13px; }
+.profile-name { font-weight: 600; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- documents ---------- */
+#docs { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg); }
+.tabbar { display: flex; align-items: stretch; background: var(--panel); border-bottom: 1px solid var(--border); min-height: 34px; }
+#tabs { display: flex; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+#tabs::-webkit-scrollbar { display: none; }
+.tab { display: flex; align-items: center; gap: 4px; padding: 0 6px 0 12px; height: 34px; border-right: 1px solid var(--border); white-space: nowrap; cursor: pointer; color: var(--muted); font-size: 12.5px; border-top: 2px solid transparent; flex: none; }
+.tab:hover { background: var(--panel-2); }
+.tab.active { color: var(--text); background: var(--bg); border-top-color: var(--accent); }
+.tab .x { border: 0; background: none; color: var(--muted); border-radius: 4px; padding: 0 3px; line-height: 16px; font-size: 13px; }
+.tab .x:hover { background: var(--border); color: var(--text); }
+.doc-tools { flex: none; display: flex; gap: 6px; align-items: center; padding: 0 8px; border-left: 1px solid var(--border); }
+.tool-btn { border: 0; background: none; color: var(--muted); width: 26px; height: 26px; border-radius: 6px; font-size: 14px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
+.tool-btn:hover { background: var(--panel-2); color: var(--text); }
+.tool-btn.close-all { color: var(--bad); font-size: 17px; }
+.tool-btn.close-all:hover { background: color-mix(in srgb, var(--bad) 15%, transparent); }
+.tool-btn.spin { animation: spin .7s linear infinite; }
+.tab-menu { position: fixed; z-index: 40; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.25); padding: 4px; min-width: 260px; max-height: 60vh; overflow-y: auto; }
+.tab-menu button { display: flex; width: 100%; gap: 10px; align-items: center; border: 0; background: none; text-align: left; padding: 6px 10px; border-radius: 6px; font-size: 13px; color: var(--text); }
+.tab-menu button:hover, .tab-menu button.on { background: var(--accent-soft); }
+.tab-menu .k { margin-left: auto; color: var(--muted); font-size: 11px; }
+.tab-menu .hint { color: var(--muted); font-size: 11px; padding: 6px 10px 4px; border-top: 1px solid var(--border); margin-top: 4px; }
+.doc-status { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.doc-status.changed { color: var(--ok); }
+.btn.spin { animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+#docBody { flex: 1; overflow-y: auto; padding: 22px 0 40px; }
+.doc { max-width: 880px; margin: 0 auto; padding: 0 28px; }
+
+/* ---------- resizer + chat ---------- */
+#resizer { cursor: col-resize; background: var(--border); position: relative; }
+#resizer:hover, #resizer.drag { background: var(--accent); }
+#chat { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--panel); }
+.chat-head { display: flex; align-items: center; gap: 6px; padding: 0 8px; border-bottom: 1px solid var(--border); height: 35px; }
+.chat-head .btn.icon { padding: 0 7px; font-size: 12px; }
+.chat-head b { flex: 1; font-size: 13px; }
+#log { flex: 1; overflow-y: auto; padding: 14px 12px 6px; }
+.msg { margin: 0 0 14px; display: flex; }
+.msg.user { justify-content: flex-end; }
+.bubble { border-radius: 12px; padding: 9px 12px; max-width: 100%; overflow-wrap: anywhere; }
+.msg.user .bubble { background: var(--user); max-width: 88%; white-space: pre-wrap; }
+.msg.assistant .bubble { background: var(--bg); border: 1px solid var(--border); width: 100%; }
+.msg-tag { display: table; margin: 0 0 4px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.activity { font-size: 12px; color: var(--muted); margin: 0 0 8px; display: flex; flex-direction: column; gap: 2px; }
+.activity .tool { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.msg-meta { font-size: 11px; color: var(--muted); margin-top: 8px; }
+.warn-box { margin-top: 8px; font-size: 12px; color: var(--warn); }
+.saved { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+.saved-title, .next-title { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
+.doc-link { border: 0; background: none; color: var(--accent); padding: 2px 0; font-size: 13px; }
+.doc-link:hover { text-decoration: underline; }
+.next { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+.next-title { width: 100%; }
+.next .btn { border-color: var(--accent); color: var(--accent); background: transparent; font-size: 13px; padding: 4px 12px; border-radius: 999px; }
+.next .btn:hover { background: var(--accent-soft); }
+.next .btn:first-of-type { background: var(--accent); color: #fff; }
+.next .btn:first-of-type:hover { filter: brightness(1.08); }
+.msg-meta { text-align: right; cursor: default; }
+.activity .tool { display: flex; gap: 6px; align-items: center; }
+.activity .tool.done { opacity: .7; }
+.activity .tool .mark { width: 14px; flex: none; text-align: center; color: var(--ok); font-size: 11px; }
+.activity .tool.running { color: var(--text); }
+.activity .tool code { overflow: hidden; text-overflow: ellipsis; }
+.run-status { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); padding: 2px 0; }
+.run-status .elapsed { margin-left: auto; font-variant-numeric: tabular-nums; font-size: 12px; }
+.run-status span:nth-child(2)::after { content: ""; animation: dots 1.2s steps(4) infinite; }
+@keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+.spinner { width: 12px; height: 12px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%;
+  display: inline-block; animation: spin .8s linear infinite; flex: none; }
+.typing::after { content: "▍"; animation: blink 1s steps(1) infinite; color: var(--accent); }
+@keyframes blink { 50% { opacity: 0; } }
+.composer { border-top: 1px solid var(--border); padding: 8px 10px 10px; }
+.chips { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 8px; max-height: 92px; overflow-y: auto; }
+.chip { border: 1px solid var(--border); background: var(--panel-2); border-radius: 999px; padding: 2px 9px; font-size: 12px; }
+.chip:hover { border-color: var(--accent); color: var(--accent); }
+.input-row { display: flex; gap: 6px; align-items: flex-end; }
+textarea#input { flex: 1; resize: none; min-height: 40px; max-height: 200px; padding: 9px 11px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--bg); outline: none; min-width: 0; }
+textarea#input:focus { border-color: var(--accent); }
+.chat-empty { color: var(--muted); font-size: 13px; padding: 8px 4px; }
+.chat-empty b { color: var(--text); }
+
+/* ---------- home ---------- */
+.home h1 { font-size: 24px; margin: 6px 0 6px; }
+.home > p { color: var(--muted); margin: 0 0 20px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.tile { text-align: left; }
+.tile:hover { border-color: var(--accent); }
+.tile .big { font-size: 22px; }
+.tile b { display: block; margin: 4px 0 2px; }
+.tile span { color: var(--muted); font-size: 12px; }
+.banner { background: color-mix(in srgb, var(--warn) 14%, transparent); color: var(--text); border-radius: 8px; padding: 8px 12px; font-size: 13px; margin-bottom: 10px; width: 100%; }
+
+/* ---------- markdown ---------- */
+.md > :first-child { margin-top: 0; } .md > :last-child { margin-bottom: 0; }
+.md h1, .md h2, .md h3, .md h4 { line-height: 1.3; margin: 18px 0 8px; }
+.md h1 { font-size: 21px; } .md h2 { font-size: 18px; } .md h3 { font-size: 15px; } .md h4 { font-size: 14px; }
+.md p { margin: 8px 0; }
+.md ul, .md ol { margin: 6px 0; padding-left: 22px; }
+.md li { margin: 2px 0; }
+.md ul:has(> li.task) { padding-left: 2px; }
+.md li.task { list-style: none; margin: 4px 0; }
+.chk { display: inline-flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.chk input { appearance: none; -webkit-appearance: none; flex: none; width: 17px; height: 17px; margin: 2px 0 0; border: 1.5px solid var(--muted);
+  border-radius: 5px; background: transparent; cursor: pointer; display: grid; place-content: center; transition: background .12s, border-color .12s; }
+.chk input:hover { border-color: var(--accent); }
+.chk input::after { content: ""; width: 9px; height: 5px; border: 2px solid #fff; border-top: 0; border-right: 0; transform: rotate(-45deg) translate(1px, -1px); opacity: 0; }
+.chk input:checked { background: var(--accent); border-color: var(--accent); }
+.chk input:checked::after { opacity: 1; }
+.chk input:disabled { cursor: default; opacity: .7; }
+li.task.done > .chk > span { color: var(--muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--muted) 60%, transparent); }
+.task-progress { font-size: 12px; color: var(--muted); margin: -4px 0 12px; }
+.task-progress b { color: var(--ok); }
+.task-progress .warn { color: var(--warn); }
+.ctx-warn { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ctx-warn .btn { padding: 2px 10px; font-size: 12px; margin-left: auto; }
+.md code { background: var(--code); border-radius: 4px; padding: 1px 5px; font: 12.5px/1.5 ui-monospace, Menlo, Consolas, monospace; }
+.md pre { background: var(--code); border-radius: 8px; padding: 10px 12px; overflow-x: auto; }
+.md pre code { background: none; padding: 0; }
+.md blockquote { margin: 10px 0; padding: 6px 12px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 6px 6px 0; }
+.md table { border-collapse: collapse; margin: 10px 0; display: block; overflow-x: auto; max-width: 100%; }
+.md th, .md td { border: 1px solid var(--border); padding: 5px 9px; text-align: left; vertical-align: top; }
+.md th { background: var(--panel-2); }
+.md hr { border: 0; border-top: 1px solid var(--border); margin: 14px 0; }
+.md a { color: var(--accent); }
+.md mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 3px; }
+/* human-readable JSON */
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 8px 0 4px; }
+.kv dt { color: var(--muted); font-weight: 600; }
+.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.kv dd .kv { margin: 0; }
+.kv dd ul { margin: 0; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag { background: var(--panel-2); border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; font-size: 12.5px; }
+.tgroup { margin: 8px 0 12px; }
+.tgroup-title { font-weight: 600; margin-bottom: 6px; }
+.jcard { border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; margin: 8px 0; }
+.doc.md h3 { border-bottom: 1px solid var(--border); padding-bottom: 4px; margin-top: 22px; }
+details.raw { margin-top: 24px; color: var(--muted); }
+details.raw summary { cursor: pointer; font-size: 12px; }
+
+.cmp-tree { margin-top: 6px; }
+.cmp-root { cursor: pointer; display: flex; align-items: center; gap: 4px; color: var(--accent); font-size: 13px; padding: 3px 0; }
+.cmp-root .pill { margin-left: 4px; }
+.cmp-item { display: flex; align-items: center; gap: 4px; border-radius: 6px; }
+.cmp-item a { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmp-item.open a { color: var(--accent); }
+.cmp-x { border: 0; background: none; color: var(--bad); font-size: 14px; line-height: 1; padding: 0 4px; border-radius: 4px; opacity: .55; }
+.cmp-item:hover .cmp-x, .cmp-x:focus { opacity: 1; }
+.cmp-x:hover { background: color-mix(in srgb, var(--bad) 15%, transparent); }
+.files a.cmp-new { color: var(--muted); font-size: 12px; }
+.cmp-picker { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 18px; }
+.cmp-opt { display: flex; align-items: center; gap: 8px; border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 13px; background: var(--panel); }
+.cmp-opt span { color: var(--muted); max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmp-opt.on { border-color: var(--accent); background: var(--accent-soft); }
+.cmp-opt.dis { opacity: .5; cursor: not-allowed; }
+.md table.cmp { display: table; width: 100%; table-layout: fixed; }
+.md table.cmp tbody th { width: 150px; background: var(--panel-2); font-weight: 600; color: var(--muted); }
+.md table.cmp thead th:first-child { width: 150px; }
+.md table.cmp td ul { margin: 0; padding-left: 16px; }
+.cmp-actions { display: flex; gap: 10px; align-items: center; margin-top: 14px; flex-wrap: wrap; }
+.mock .field select { max-width: 520px; }
+.mock-phases { display: flex; gap: 8px; flex-wrap: wrap; }
+.field label.cmp-opt { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 400; font-size: 13px; }
+.field label.cmp-opt b { font-weight: 600; }
+.field label.chk { display: inline-flex; font-weight: 400; margin: 0; }
+.cmp-opt input[type=radio], .cmp-opt input[type=checkbox] { accent-color: var(--accent); width: 15px; height: 15px; margin: 0; flex: none; }
+.mock-head { position: sticky; top: -22px; background: var(--bg); padding: 4px 0 10px; z-index: 2; }
+.mock-head h1 { margin-bottom: 6px; }
+.mock-bar { height: 4px; background: var(--border); border-radius: 4px; overflow: hidden; margin-bottom: 4px; max-width: 320px; }
+.mock-bar div { height: 100%; background: var(--accent); transition: width .3s; }
+.mock-log { display: flex; flex-direction: column; gap: 14px; margin: 10px 0 16px; }
+.mk-turn { max-width: 88%; }
+.mk-turn.me { align-self: flex-end; }
+.mk-who { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; display: flex; align-items: center; gap: 4px; }
+.mk-turn.me .mk-who { justify-content: flex-end; }
+.mk-bubble { border-radius: 12px; padding: 12px 16px; border: 1px solid var(--border); background: var(--panel); font-size: 15px; line-height: 1.6; }
+.mk-turn.them .mk-bubble { border-left: 3px solid var(--accent); }
+.mk-turn.me .mk-bubble { background: var(--user); font-size: 14px; }
+.mk-say { width: 20px; height: 20px; font-size: 11px; }
+.mk-feedback { border: 1px solid var(--ok); border-radius: 12px; padding: 4px 18px 12px; background: color-mix(in srgb, var(--ok) 6%, var(--panel)); }
+.mk-answer textarea { width: 100%; min-height: 130px; resize: vertical; padding: 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel); font-size: 14px; outline: none; }
+.mk-answer textarea:focus { border-color: var(--accent); }
+.mk-actions { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+#mkTimer { font-variant-numeric: tabular-nums; }
+#mkTimer.late { color: var(--warn); }
+.files.nested a.mock-link { color: var(--accent); margin-top: 4px; }
+.pf-hero { display: flex; gap: 18px; align-items: center; padding: 18px 20px; border: 1px solid var(--border); border-radius: 14px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--panel)); margin-bottom: 18px; }
+.pf-avatar { width: 64px; height: 64px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-content: center; font-size: 22px; font-weight: 700; flex: none; }
+.pf-id { min-width: 0; }
+.doc.md .pf-id h1 { margin: 0 0 2px; font-size: 22px; }
+.pf-level { color: var(--muted); margin-bottom: 8px; }
+.pf-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pf-chip { background: var(--panel); border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; font-size: 12.5px; }
+.pf-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.pf-card { border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; background: var(--panel); }
+.doc.md .pf-card h3, .doc.md .pf-tools h3 { border: 0; margin: 0 0 8px; padding: 0; font-size: 14px; }
+.pf-item { padding: 6px 0; border-top: 1px solid var(--border); display: flex; flex-direction: column; }
+.pf-item:first-of-type { border-top: 0; padding-top: 0; }
+.pf-item span, .pf-muted { color: var(--muted); font-size: 13px; }
+.pf-card .kv { grid-template-columns: max-content 1fr; font-size: 13px; }
+.pf-tools { border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; background: var(--panel); }
+.pf-tools-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 8px; }
+.pf-tools-head h3 { margin: 0 !important; }
+.pf-legend { display: flex; gap: 12px; font-size: 12.5px; color: var(--muted); }
+.pf-legend b { color: var(--text); }
+.pf-search { margin-left: auto; padding: 5px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); min-width: 180px; outline: none; }
+.pf-search:focus { border-color: var(--accent); }
+.pf-areas { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px 20px; }
+.pf-area-title { font-weight: 600; font-size: 13px; margin-bottom: 6px; }
+.pf-tool { font-size: 12.5px; }
+mark.fill { cursor: pointer; outline: 1px dashed color-mix(in srgb, var(--warn) 70%, transparent); outline-offset: 1px; }
+mark.fill:hover, mark.fill:focus { background: color-mix(in srgb, var(--warn) 45%, transparent); }
+.msg mark.fill { cursor: default; outline: 0; }
+.fill-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin: -4px 0 14px;
+  padding: 6px 10px; border-radius: 8px; background: color-mix(in srgb, var(--warn) 10%, transparent); }
+.fill-bar b { color: var(--warn); }
+.fill-bar .btn { padding: 1px 10px; font-size: 12px; margin-left: auto; }
+.fill-pop { position: fixed; z-index: 45; background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0,0,0,.3); padding: 12px 14px; max-height: 80vh; overflow-y: auto; }
+.fill-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.fill-head .empty { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fill-ctx { font-size: 12.5px; color: var(--muted); background: var(--bg); border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; max-height: 120px; overflow-y: auto; white-space: pre-wrap; }
+.fill-slot { background: var(--mark); color: var(--text); border-radius: 3px; padding: 0 2px; }
+.fill-lbl { display: block; font-size: 12px; font-weight: 600; margin: 6px 0 4px; }
+.fill-pop textarea { width: 100%; min-height: 64px; resize: vertical; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); outline: none; }
+.fill-pop textarea:focus { border-color: var(--accent); }
+.fill-actions { display: flex; gap: 6px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+.fill-actions .btn { font-size: 12.5px; padding: 4px 10px; }
+.fill-status { display: inline-flex; gap: 6px; align-items: center; }
+.cvs-bar { position: sticky; top: -22px; z-index: 2; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; background: var(--bg);
+  padding: 10px 0; border-bottom: 1px solid var(--border); margin-bottom: 14px; font-size: 13px; }
+.cvs-bar b.ok { color: var(--ok); } .cvs-bar b.bad { color: var(--bad); }
+.cvs-bar .btn { font-size: 12.5px; padding: 4px 10px; }
+.cvs-pdfs { display: flex; gap: 8px; flex-wrap: wrap; margin: -4px 0 14px; }
+.cvs-pdfs .btn { text-decoration: none; color: var(--text); font-size: 12.5px; }
+.cvs-summary { border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; background: var(--panel); }
+.cvs-item { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; background: var(--panel); transition: border-color .15s, opacity .15s; }
+.cvs-item.accepted { border-color: var(--ok); box-shadow: inset 3px 0 0 var(--ok); }
+.cvs-item.rejected { opacity: .55; }
+.cvs-top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.cvs-num { width: 22px; height: 22px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-content: center; font-size: 12px; font-weight: 700; flex: none; }
+.cvs-label { font-weight: 600; font-size: 13.5px; }
+.cvs-state { margin-left: auto; font-size: 12px; color: var(--muted); }
+.cvs-item.accepted .cvs-state { color: var(--ok); } .cvs-item.rejected .cvs-state { color: var(--bad); }
+.cvs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cvs-before, .cvs-after { border-radius: 8px; padding: 8px 10px; font-size: 13.5px; }
+.cvs-before { background: color-mix(in srgb, var(--bad) 7%, transparent); border-left: 3px solid color-mix(in srgb, var(--bad) 60%, transparent); color: var(--muted); }
+.cvs-after { background: color-mix(in srgb, var(--ok) 8%, transparent); border-left: 3px solid var(--ok); }
+.cvs-k { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; font-weight: 700; color: var(--muted); margin-bottom: 2px; }
+.cvs-why { font-size: 13px; color: var(--muted); margin-top: 8px; }
+.cvs-why .cvs-k { display: inline; margin-right: 4px; }
+.cvs-actions { display: flex; gap: 6px; justify-content: flex-end; margin-top: 10px; }
+.cvs-actions .btn { font-size: 12.5px; padding: 4px 12px; }
+.btn.danger-on { background: var(--bad); border-color: var(--bad); color: #fff; }
+.cvs-rest { margin-top: 18px; }
+@media (max-width: 1100px) { .cvs-grid { grid-template-columns: 1fr; } }
+/* ---------- modals ---------- */
+.modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: none; align-items: center; justify-content: center; z-index: 30; padding: 16px; }
+.modal-bg.open { display: flex; }
+.modal { background: var(--panel); border-radius: 12px; width: min(560px, 100%); max-height: 90vh; overflow-y: auto; padding: 18px 20px; }
+.modal h2 { margin: 0 0 12px; font-size: 18px; }
+.field { margin-bottom: 12px; }
+.field label { display: block; font-weight: 600; margin-bottom: 4px; font-size: 13px; }
+.field .hint { color: var(--muted); font-size: 12px; margin-top: 3px; }
+.field textarea, .field input[type=url], .field select { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
+.field textarea { min-height: 140px; resize: vertical; }
+.tabs-mini { display: flex; gap: 4px; margin-bottom: 6px; }
+.tabs-mini button { border: 1px solid var(--border); background: var(--panel-2); border-radius: 6px; padding: 3px 10px; font-size: 12px; }
+.tabs-mini button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+/* ---------- narrow screens: index as overlay, docs/chat switch ---------- */
+.menu-btn, .view-switch { display: none; }
+@media (max-width: 900px) {
+  .app, .app.chat-hidden, .app.chat-max { grid-template-columns: minmax(0, 1fr); }
+  #resizer { display: none !important; }
+  aside { position: fixed; top: 48px; left: 0; bottom: 0; width: 280px; z-index: 25; transform: translateX(-100%); transition: transform .2s; }
+  aside.open { transform: none; box-shadow: 8px 0 24px rgba(0,0,0,.2); }
+  .menu-btn, .view-switch { display: inline-flex; }
+  header .meta, #chatToggle { display: none; }
+  .app #chat, .app #docs { display: flex !important; grid-column: 1; grid-row: 2; }
+  .app.m-chat #docs, .app:not(.m-chat) #chat { display: none !important; }
+  .doc { padding: 0 16px; }
+  .chat-head .wide-only { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="app m-chat" id="app">
+  <header>
+    <button class="btn icon menu-btn" id="menuBtn" aria-label="Índice">☰</button>
+    <div class="brand">🎯 prep-interview</div>
+    <div class="view-switch">
+      <button class="btn icon" id="viewDocs">📄</button>
+      <button class="btn icon" id="viewChat">💬</button>
+    </div>
+    <div class="spacer"></div>
+    <span class="meta" id="sessionMeta"></span>
+    <select class="btn" id="model" title="Modelo">
+      <option value="sonnet">Sonnet (recomendado)</option>
+      <option value="opus">Opus</option>
+      <option value="haiku">Haiku (econômico)</option>
+    </select>
+    <button class="btn" id="chatToggle" title="Mostrar/ocultar o chat">💬 Chat</button>
+  </header>
+
+  <aside id="sidebar">
+    <div>
+      <div class="section-title">Perfil</div>
+      <div class="card" id="profileCard"><span class="empty">carregando…</span></div>
+    </div>
+    <div>
+      <div class="section-title">Vagas <button class="btn primary" id="newJobBtn" style="padding:2px 10px;font-size:12px">+ Nova vaga</button></div>
+      <div id="jobs"></div>
+    </div>
+  </aside>
+
+  <section id="docs">
+    <div class="tabbar"><div id="tabs"></div>
+      <div class="doc-tools" id="docTools"></div>
+    </div>
+    <div id="docBody"></div>
+  </section>
+
+  <div id="resizer" title="Arraste para ajustar · duplo clique restaura"></div>
+
+  <section id="chat">
+    <div class="chat-head">
+      <b>Chat</b>
+      <button class="btn icon wide-only" id="chatMax" title="Expandir o chat">⤢</button>
+      <button class="btn icon" id="newChat" title="Nova conversa">＋</button>
+      <button class="btn icon wide-only" id="chatHide" title="Ocultar o chat">✕</button>
+    </div>
+    <div id="log"></div>
+    <div class="composer">
+      <div class="chips" id="chips"></div>
+      <div class="input-row">
+        <button class="btn icon" id="attachBtn" title="Anexar arquivo (CV, vaga)">📎</button>
+        <input type="file" id="attachInput" hidden>
+        <textarea id="input" rows="1" placeholder="Escreva para o agent… (Enter envia)"></textarea>
+        <button class="btn primary" id="sendBtn">Enviar</button>
+        <button class="btn danger" id="stopBtn" hidden>Parar</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="modal-bg" id="jobModal">
+  <div class="modal">
+    <h2>Nova vaga</h2>
+    <div class="field">
+      <label>Seu CV</label>
+      <select id="cvChoice"></select>
+      <input type="file" id="cvFile" accept=".pdf,.doc,.docx,.md,.txt" style="margin-top:6px" hidden>
+    </div>
+    <div class="field">
+      <label>Descrição da vaga</label>
+      <div class="tabs-mini" id="jdTabs">
+        <button data-tab="text" class="on">Colar texto</button>
+        <button data-tab="file">Arquivo</button>
+        <button data-tab="url">Link</button>
+      </div>
+      <textarea id="jdText" placeholder="Cole aqui o texto completo da vaga"></textarea>
+      <input type="file" id="jdFile" accept=".pdf,.doc,.docx,.md,.txt,.html" hidden>
+      <input type="url" id="jdUrl" placeholder="https://…" hidden>
+      <div class="hint">LinkedIn e muitos sistemas de recrutamento bloqueiam leitura automática: prefira colar o texto.</div>
+    </div>
+    <div class="field">
+      <label>Modo</label>
+      <select id="jobMode">
+        <option value="full">Completo: análise de fit e paro para você decidir</option>
+        <option value="quick">Rápido (--quick): análise curta, menos tokens</option>
+        <option value="all">Tudo seguido (--all): etapas 1 a 4 em sequência</option>
+      </select>
+    </div>
+    <div class="actions">
+      <button class="btn" data-close>Cancelar</button>
+      <button class="btn primary" id="jobGo">Analisar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="profileModal">
+  <div class="modal">
+    <h2>Criar seu perfil</h2>
+    <p class="empty">O agent lê seu CV, monta o perfil e faz um questionário único. Isso roda uma vez só; depois cada vaga só pergunta o que for novo.</p>
+    <div class="field">
+      <label>CV (PDF, DOCX, MD ou TXT)</label>
+      <input type="file" id="profileCv" accept=".pdf,.doc,.docx,.md,.txt">
+    </div>
+    <div class="actions">
+      <button class="btn" data-close>Cancelar</button>
+      <button class="btn primary" id="profileGo">Começar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const TOKEN = document.querySelector('meta[name="token"]').content;
+const $ = (s) => document.querySelector(s);
+const STORE_KEY = "prep-interview.chat.v1";
+const UI_KEY = "prep-interview.layout.v1";
+const PAGE_API_VERSION = "7";
+const SERVER_API_VERSION = document.querySelector('meta[name="api-version"]').content;
+const RESTART_MSG = "O servidor da interface está desatualizado. No terminal: Ctrl+C e depois python3 ui/server.py; então recarregue a página.";
+
+const S = { sessionId: null, messages: [], running: null, cursor: 0, state: null, selectedJob: null, totalTokens: 0,
+  tabs: [], activeTab: "home", fileCache: {} };
+const L = { chatW: 440, chatHidden: false, chatMax: false };
+
+function serverOutdated() {
+  return SERVER_API_VERSION !== PAGE_API_VERSION || !!(S.state && (S.state.server_outdated || S.state.api_version !== PAGE_API_VERSION));
+}
+
+/* ---------------- storage (best effort) ---------------- */
+function save() {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify({
+      sessionId: S.sessionId, messages: S.messages.slice(-80), totalTokens: S.totalTokens,
+      model: $("#model").value, selectedJob: S.selectedJob, tabs: S.tabs, activeTab: S.activeTab, compareOpen: S.compareOpen, ctxPerStep: S.ctxPerStep,
+      running: S.running && S.running !== "pending" ? S.running : null }));
+  } catch (_) {}
+}
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+    if (d) {
+      S.sessionId = d.sessionId || null; S.messages = d.messages || [];
+      S.totalTokens = d.totalTokens || 0; S.selectedJob = d.selectedJob || null;
+      S.tabs = (d.tabs || []).filter((t) => t !== "compare"); S.activeTab = d.activeTab === "compare" ? "home" : (d.activeTab || "home");
+      S.resumeRun = d.running || null; S.compareOpen = !!d.compareOpen; S.ctxPerStep = d.ctxPerStep || 0;
+      if (d.model) $("#model").value = d.model;
+    }
+  } catch (_) {}
+  try { Object.assign(L, JSON.parse(localStorage.getItem(UI_KEY) || "{}")); } catch (_) {}
+}
+function saveLayout() { try { localStorage.setItem(UI_KEY, JSON.stringify(L)); } catch (_) {} }
+
+/* ---------------- api ---------------- */
+async function api(path, body) {
+  const opt = { headers: { "X-Token": TOKEN } };
+  if (body !== undefined) { opt.method = "POST"; opt.headers["Content-Type"] = "application/json"; opt.body = JSON.stringify(body); }
+  const r = await fetch(path, opt);
+  const j = await r.json().catch(() => ({}));
+  // An endpoint the running server doesn't know = server started before an update.
+  if (r.status === 404 && j.error === "not found") throw new Error(RESTART_MSG);
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+function fileToB64(file) {
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => res(String(fr.result).split(",")[1] || "");
+    fr.onerror = rej; fr.readAsDataURL(file);
+  });
+}
+async function upload(file, nameOverride) {
+  const content_b64 = await fileToB64(file);
+  return (await api("/api/upload", { name: nameOverride || file.name, content_b64 })).path;
+}
+async function uploadText(text, name) {
+  const b64 = btoa(unescape(encodeURIComponent(text)));
+  return (await api("/api/upload", { name, content_b64: b64 })).path;
+}
+
+/* ---------------- markdown (small, safe) ---------------- */
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+function shortUrl(u) {
+  const m = u.replace(/&amp;/g, "&").match(/^https?:\/\/(?:www\.)?([^/?#]+)(.*)$/);
+  if (!m) return u;
+  const parts = m[2].split(/[?#]/)[0].split("/").filter(Boolean);
+  const tail = parts.length > 2 ? "/…/" + parts.slice(-1)[0] : (parts.length ? "/" + parts.join("/") : "");
+  return esc(m[1] + tail);
+}
+function inline(s) {
+  const codes = [];
+  s = s.replace(/`([^`]+)`/g, (_, c) => { codes.push(c); return "\u0000" + (codes.length - 1) + "\u0000"; });
+  s = esc(s);
+  s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  // Bare URLs become clickable too, shown short (domain + end of path)
+  s = s.replace(/(^|[\s(·|,;:])(https?:\/\/[^\s<]*[^\s<.,;:!?)\]'"])/g, (_, pre, url) => `${pre}<a href="${url}" target="_blank" rel="noopener" title="${url}">${shortUrl(url)}</a>`);
+  s = s.replace(/\[((?:fill in|preencher)[^\]]*)\]/gi, '<mark class="fill" data-ph="[$1]">[$1]</mark>');
+  s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/__([^_]+)__/g, "<strong>$1</strong>");
+  s = s.replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?!\w)/g, "$1<em>$2</em>").replace(/(^|[^_\w])_([^_\s][^_]*?)_(?!\w)/g, "$1<em>$2</em>");
+  return s.replace(/\u0000(\d+)\u0000/g, (_, i) => "<code>" + esc(codes[+i]) + "</code>");
+}
+function md(src) {
+  const lines = String(src || "").replace(/\r/g, "").split("\n");
+  let out = "", i = 0;
+  const isTableSep = (l) => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(l);
+  const cells = (l) => l.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
+  const listRe = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
+  while (i < lines.length) {
+    const l = lines[i];
+    if (/^\s*```/.test(l)) {
+      const buf = []; i++;
+      while (i < lines.length && !/^\s*```/.test(lines[i])) buf.push(lines[i++]);
+      i++; out += "<pre><code>" + esc(buf.join("\n")) + "</code></pre>"; continue;
+    }
+    if (/^\s*$/.test(l) || /^\s*<!--.*-->\s*$/.test(l)) { i++; continue; }
+    const h = l.match(/^(#{1,6})\s+(.*)$/);
+    if (h) { const n = Math.min(h[1].length, 4); out += `<h${n}>${inline(h[2])}</h${n}>`; i++; continue; }
+    if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)) { out += "<hr>"; i++; continue; }
+    if (l.includes("|") && i + 1 < lines.length && isTableSep(lines[i + 1])) {
+      const head = cells(l); i += 2;
+      let t = "<table><thead><tr>" + head.map((c) => "<th>" + inline(c) + "</th>").join("") + "</tr></thead><tbody>";
+      while (i < lines.length && lines[i].includes("|") && !/^\s*$/.test(lines[i])) {
+        t += "<tr>" + cells(lines[i]).map((c) => "<td>" + inline(c) + "</td>").join("") + "</tr>"; i++;
+      }
+      out += t + "</tbody></table>"; continue;
+    }
+    if (/^\s*>/.test(l)) {
+      const buf = [];
+      while (i < lines.length && /^\s*>/.test(lines[i])) buf.push(lines[i++].replace(/^\s*>\s?/, ""));
+      out += "<blockquote>" + md(buf.join("\n")) + "</blockquote>"; continue;
+    }
+    if (listRe.test(l)) {
+      const stack = [];
+      while (i < lines.length && (listRe.test(lines[i]) || (/^\s{2,}\S/.test(lines[i]) && stack.length))) {
+        const m = lines[i].match(listRe);
+        if (!m) { out += " " + inline(lines[i].trim()); i++; continue; }
+        const indent = m[1].replace(/\t/g, "    ").length, ordered = /\d/.test(m[2]);
+        while (stack.length && indent < stack[stack.length - 1].indent) { out += "</li></" + stack.pop().tag + ">"; }
+        const tag = ordered ? "ol" : "ul";
+        let top = stack[stack.length - 1];
+        if (top && indent === top.indent && top.tag !== tag) { out += "</li></" + stack.pop().tag + ">"; top = stack[stack.length - 1]; }
+        if (!top || indent > top.indent) { stack.push({ indent, tag }); out += "<" + tag + ">"; }
+        else out += "</li>";
+        let text = m[3], cls = "";
+        const task = text.match(/^\[( |x|X)\]\s+(.*)$/);
+        if (task) {
+          out += `<li class="task${task[1] === " " ? "" : " done"}"><label class="chk"><input type="checkbox"${task[1] === " " ? "" : " checked"}><span>${inline(task[2])}</span></label>`;
+          i++; continue;
+        }
+        out += "<li" + cls + ">" + inline(text); i++;
+      }
+      while (stack.length) out += "</li></" + stack.pop().tag + ">";
+      continue;
+    }
+    const buf = [];
+    while (i < lines.length && !/^\s*$/.test(lines[i]) && !/^(#{1,6}\s|\s*```|\s*>)/.test(lines[i]) && !listRe.test(lines[i])
+           && !(lines[i].includes("|") && i + 1 < lines.length && isTableSep(lines[i + 1]))) buf.push(lines[i++]);
+    out += "<p>" + buf.map(inline).join("<br>") + "</p>";
+  }
+  return out;
+}
+
+/* ---------------- "Próximo:" options -> buttons ---------------- */
+function nextOptions(text) {
+  const lines = String(text || "").split("\n").reverse();
+  const line = lines.find((l) => /pr[oó]ximo\s*:/i.test(l));
+  if (!line) return [];
+  const body = line.replace(/^.*?pr[oó]ximo\s*:\s*/i, "").replace(/[*_`]/g, "");
+  const parts = body.split(/\s*(?:^|\s|·)(\d)\)\s*/).filter((p) => p !== "");
+  const opts = [];
+  for (let k = 0; k < parts.length - 1; k += 2) {
+    if (/^\d$/.test(parts[k])) opts.push({ n: parts[k], label: parts[k + 1].replace(/[·|,;]\s*$/, "").trim() });
+  }
+  return opts.slice(0, 4);
+}
+
+/* ---------------- JSON -> human-readable ---------------- */
+const LABELS = {
+  updated_at: "Atualizado em", level: "Nível", voice: "Estilo do CV", location: "Localização",
+  english_level: "Inglês", education: "Formação", course: "Curso", institution: "Instituição",
+  completed: "Concluído", certifications: "Certificações", name: "Nome", valid_until: "Válida até",
+  tools: "Ferramentas", logistics: "Logística", timezone_constraints: "Restrições de horário",
+  work_authorization: "Autorização de trabalho", visa_status: "Visto", contract_models_accepted: "Contratos aceitos",
+  notice_period: "Aviso prévio", earliest_start: "Início mais cedo", compensation: "Remuneração", current: "Atual",
+  minimum_acceptable: "Mínimo aceitável", target_range: "Faixa-alvo", currency: "Moeda", exit_reasons: "Motivos de saída",
+  company: "Empresa", reason: "Motivo", preferences: "Preferências", target_roles: "Cargos-alvo",
+  interview_history: "Histórico de entrevistas", date: "Data", phase: "Fase", question: "Pergunta",
+  mock_feedback: "Feedback da simulação", mock_questions: "Perguntas da simulação",
+  step_completed: "Etapa concluída", language: "Idioma", conversation: "Conversa", interview: "Entrevista",
+  inputs: "Arquivos", cv: "CV", job: "Vaga", title: "Cargo", seniority: "Senioridade", stack: "Stack",
+  must_have: "Obrigatório", nice_to_have: "Desejável", responsibilities: "Responsabilidades", restrictions: "Restrições",
+  salary: "Salário", work_model: "Modelo de trabalho", timezone: "Fuso", red_flags: "Sinais de alerta",
+  culture_signals: "Sinais de cultura", process_hints: "Pistas do processo", candidate: "Candidato",
+  attention_points: "Pontos de atenção", current_role: "Cargo atual", fit: "Fit", score: "Nota", verdict: "Veredito",
+  strengths: "Pontos fortes", gaps: "Gaps", gap: "Gap", matrix: "Matriz de fit", requirement: "Requisito",
+  evidence: "Evidência", missing_keywords: "Palavras-chave ausentes", likely_questions: "Perguntas prováveis",
+  open_questions_for_candidate: "Perguntas em aberto", cv_update: "Atualização do CV", accepted: "Aceitas",
+  applied: "Aplicadas", pdf: "PDF", real_cases_added: "Casos reais adicionados", study_only: "Só estudo",
+  summary: "Resumo", industry: "Setor", employees: "Funcionários", revenue: "Receita", clients: "Clientes",
+  recent_news: "Notícias recentes", sources: "Fontes", workplace_verdict: "Como é trabalhar lá", mode: "Modo",
+  interview_prep: "Preparação", recruiter: "Recrutador", technical: "Técnica", manager: "Gerente",
+  mock_scores: "Notas das simulações", tricks_asked: "Trick questions usadas", schedule: "Agenda",
+  interview_dates: "Datas das entrevistas", interviewers: "Entrevistadores", study_hours_per_day: "Horas de estudo por dia",
+  offer: "Proposta", counter: "Contraproposta", received: "Recebida", status: "Status", application: "Candidatura",
+  history: "Histórico", next_event: "Próximo evento", thank_you_sent: "Agradecimento enviado", time: "Horário",
+  platform: "Plataforma", event: "Evento", note: "Nota", impact: "Impacto", source: "Fonte", strategy: "Estratégia",
+};
+const VALUE_PT = {
+  production: "Produção", personal_project: "Projeto pessoal", studying: "Estudando", never_used: "Nunca usei",
+  researching: "pesquisando", applied: "candidatou", recruiter: "recrutador", technical: "técnica", manager: "gerente",
+  offer: "proposta", accepted: "aceita", rejected: "recusada", withdrawn: "desistiu",
+};
+const TOOL_GROUPS = [["production", "🟢"], ["personal_project", "🔵"], ["studying", "🟡"], ["never_used", "⚪"]];
+const label = (k) => LABELS[k] || String(k).replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+const isPrim = (v) => v === null || ["string", "number", "boolean"].includes(typeof v);
+function prim(v) {
+  if (v === null || v === undefined || v === "") return '<span class="empty">não informado</span>';
+  if (v === true) return "✅ sim";
+  if (v === false) return "❌ não";
+  if (typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v)) {
+    const d = new Date(v.length === 10 ? v + "T12:00:00" : v);
+    if (!isNaN(d)) return esc(d.toLocaleDateString("pt-BR"));
+  }
+  if (typeof v === "string" && /^https?:\/\//.test(v)) return `<a href="${esc(v)}" target="_blank" rel="noopener">${esc(v)}</a>`;
+  return inline(VALUE_PT[v] || String(v));
+}
+function renderValue(v, key) {
+  if (isPrim(v)) return prim(v);
+  if (Array.isArray(v)) {
+    if (!v.length) return '<span class="empty">nenhum</span>';
+    if (v.every(isPrim)) {
+      const short = v.every((x) => String(x).length <= 32);
+      return short ? '<div class="tags">' + v.map((x) => `<span class="tag">${prim(x)}</span>`).join("") + "</div>"
+                   : "<ul>" + v.map((x) => `<li>${prim(x)}</li>`).join("") + "</ul>";
+    }
+    if (v.every((x) => x && typeof x === "object" && !Array.isArray(x) && Object.values(x).every(isPrim))) {
+      const cols = [...new Set(v.flatMap(Object.keys))];
+      return "<table><thead><tr>" + cols.map((c) => `<th>${esc(label(c))}</th>`).join("") + "</tr></thead><tbody>"
+        + v.map((r) => "<tr>" + cols.map((c) => `<td>${prim(r[c])}</td>`).join("") + "</tr>").join("") + "</tbody></table>";
+    }
+    return v.map((x) => `<div class="jcard">${renderValue(x)}</div>`).join("");
+  }
+  const entries = Object.entries(v);
+  if (!entries.length) return '<span class="empty">vazio</span>';
+  const vals = entries.map(([, x]) => x);
+  if (key === "tools" || (entries.length >= 6 && vals.every((x) => typeof x === "string") && new Set(vals).size <= 4)) {
+    const groups = new Map();
+    entries.forEach(([k, x]) => { if (!groups.has(x)) groups.set(x, []); groups.get(x).push(k); });
+    const order = [...TOOL_GROUPS.map(([g]) => g), ...[...groups.keys()].filter((g) => !TOOL_GROUPS.some(([t]) => t === g))];
+    return order.filter((g) => groups.has(g)).map((g) => {
+      const icon = (TOOL_GROUPS.find(([t]) => t === g) || [, "•"])[1];
+      const list = groups.get(g).sort((a, b) => a.localeCompare(b));
+      return `<div class="tgroup"><div class="tgroup-title">${icon} ${esc(VALUE_PT[g] || g)} <span class="empty">(${list.length})</span></div>`
+        + '<div class="tags">' + list.map((t) => `<span class="tag">${esc(t)}</span>`).join("") + "</div></div>";
+    }).join("");
+  }
+  return '<dl class="kv">' + entries.map(([k, x]) => `<dt>${esc(label(k))}</dt><dd>${renderValue(x, k)}</dd>`).join("") + "</dl>";
+}
+function renderJsonDoc(obj) {
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) return renderValue(obj);
+  const simple = Object.entries(obj).filter(([, v]) => isPrim(v));
+  const complex = Object.entries(obj).filter(([, v]) => !isPrim(v));
+  let html = "";
+  if (simple.length) html += '<dl class="kv">' + simple.map(([k, v]) => `<dt>${esc(label(k))}</dt><dd>${prim(v)}</dd>`).join("") + "</dl>";
+  complex.forEach(([k, v]) => { html += `<h3>${esc(label(k))}</h3>${renderValue(v, k)}`; });
+  return html;
+}
+
+
+/* ---------------- profile view (candidate-profile.json) ---------------- */
+const TOOL_AREAS = [
+  ["☁️ Nuvem", /^(?!.*\bentra\b)\b(azure(?!.*(devops|monitor|key vault|bastion|firewall|dns|vnet|application gateway|redis|service bus|machine learning|data|sql|\bad\b|entra))|aws|gcp|google cloud|oci|oke|oracle cloud)\b/i],
+  ["☸️ Kubernetes e contêineres", /\b(aks|eks|gke|kubernetes|k8s|docker|helm|istio|kustomize|argocd|argo|openshift|containerd|podman|linkerd|keda|acr|ecr|gcr|container registry)\b/i],
+  ["🏗️ Infraestrutura como código", /\b(terraform|opentofu|terragrunt|arm templates?|bicep|pulumi|ansible|cloudformation|crossplane|packer|chef|puppet|salt)\b/i],
+  ["🚀 CI/CD e qualidade", /\b(devops pipelines|azure devops|github actions|gitlab|jenkins|circleci|teamcity|harness|sonarqube|trivy|veracode|snyk|artifactory|nexus|spinnaker|flux)\b/i],
+  ["📈 Observabilidade e SRE", /\b(datadog|grafana|prometheus|dynatrace|zabbix|solarwinds|new relic|splunk|elk|elastic|loki|opentelemetry|monitor|slos?|slis?|incident|postmortem|pagerduty)\b/i],
+  ["🔐 Rede e segurança", /\b(firewall|dns|vnet|private endpoints?|nsg|hub-and-spoke|application gateway|bastion|fortinet|checkpoint|palo alto|key vault|vault|entra|azure ad|pim|iam|pci|waf|vpn|external dns|cloudflare)\b/i],
+  ["🗄️ Dados e mensageria", /(cosmos\w*|\bsql|postgres|mysql|redis|service bus|event hub|kafka|rabbitmq|databricks|snowflake|data factory|data lake|mongodb|dynamodb|machine learning|bigquery)\b/i],
+  ["💻 Linguagens e sistemas", /\b(bash|python|powershell|go|golang|java|node|typescript|javascript|c#|\.net|linux|windows|hyper-v|vmware|claude code)\b/i],
+];
+const STATUS_DOT = { production: ["🟢", "Produção"], personal_project: ["🔵", "Projeto pessoal"], studying: ["🟡", "Estudando"], never_used: ["⚪", "Nunca usei"] };
+function toolArea(name) { const hit = TOOL_AREAS.find(([, re]) => re.test(name)); return hit ? hit[0] : "🧩 Outros"; }
+function renderProfileDoc(p) {
+  const name = shortName(S.state?.candidate_name) || "Seu perfil";
+  const initials = name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+  const chip = (icon, v) => v ? `<span class="pf-chip">${icon} ${inline(String(v))}</span>` : "";
+  let h = `<div class="pf-hero"><div class="pf-avatar">${esc(initials)}</div><div class="pf-id">
+      <h1>${esc(name)}</h1><div class="pf-level">${inline(p.level || "")}</div>
+      <div class="pf-chips">${chip("📍", p.location)}${chip("🗣️", p.english_level ? "Inglês: " + p.english_level : "")}${chip("🕒", p.updated_at ? "Atualizado em " + prim(p.updated_at).replace(/<[^>]+>/g, "") : "")}</div>
+    </div></div>`;
+  const cards = [];
+  if (Array.isArray(p.education) && p.education.length) cards.push(["🎓 Formação", p.education.map((e) =>
+    `<div class="pf-item"><b>${inline(clean(e.course || ""))}</b><span>${inline(e.institution || "")}${e.completed === true ? " · ✅ concluído" : e.completed === false ? " · em andamento / não concluído" : ""}</span></div>`).join("")]);
+  if (Array.isArray(p.certifications) && p.certifications.length) cards.push(["🏅 Certificações", p.certifications.map((c) =>
+    `<div class="pf-item"><b>${inline(clean(c.name || c))}</b>${c.valid_until ? `<span>válida até ${prim(c.valid_until)}</span>` : ""}</div>`).join("")]);
+  if (p.voice) cards.push(["✍️ Como você escreve", `<p class="pf-muted">${inline(p.voice)}</p>`]);
+  if (p.logistics && Object.keys(p.logistics).length) cards.push(["🧳 Logística", renderValue(p.logistics, "logistics")]);
+  if (p.compensation && Object.keys(p.compensation).length) cards.push(["💰 Remuneração", renderValue(p.compensation, "compensation")]);
+  if (p.preferences && Object.keys(p.preferences).length) cards.push(["🎯 Objetivos", renderValue(p.preferences, "preferences")]);
+  if (Array.isArray(p.exit_reasons) && p.exit_reasons.length) cards.push(["🚪 Motivos de saída", p.exit_reasons.map((r) =>
+    `<div class="pf-item"><b>${inline(r.company || "")}</b><span>${inline(r.reason || "")}</span></div>`).join("")]);
+  if (Array.isArray(p.interview_history) && p.interview_history.length) cards.push(["🗂️ Histórico de entrevistas", renderValue(p.interview_history)]);
+  h += `<div class="pf-grid">${cards.map(([t, b]) => `<section class="pf-card"><h3>${t}</h3>${b}</section>`).join("")}</div>`;
+  const tools = Object.entries(p.tools || {});
+  if (tools.length) {
+    const byArea = new Map();
+    tools.sort((a, b) => a[0].localeCompare(b[0])).forEach(([t, st]) => {
+      const area = toolArea(t); if (!byArea.has(area)) byArea.set(area, []); byArea.get(area).push([t, st]);
+    });
+    const order = [...TOOL_AREAS.map(([a]) => a), "🧩 Outros"].filter((a) => byArea.has(a));
+    const counts = {}; tools.forEach(([, st]) => { counts[st] = (counts[st] || 0) + 1; });
+    h += `<section class="pf-tools"><div class="pf-tools-head"><h3>🧰 Ferramentas <span class="empty">(${tools.length})</span></h3>
+        <div class="pf-legend">${Object.entries(STATUS_DOT).filter(([k]) => counts[k]).map(([k, [d, l]]) => `<span>${d} ${l} <b>${counts[k]}</b></span>`).join("")}</div>
+        <input type="search" class="pf-search" placeholder="Filtrar ferramentas…" oninput="filterTools(this)"></div>
+      <div class="pf-areas">${order.map((a) => `<div class="pf-area"><div class="pf-area-title">${a} <span class="empty">${byArea.get(a).length}</span></div>
+        <div class="tags">${byArea.get(a).map(([t, st]) => `<span class="tag pf-tool" data-name="${esc(t.toLowerCase())}" title="${esc((STATUS_DOT[st] || ["", st])[1])}">${(STATUS_DOT[st] || ["•"])[0]} ${esc(t)}</span>`).join("")}</div></div>`).join("")}
+      </div></section>`;
+  }
+  return h;
+}
+function filterTools(input) {
+  const q = input.value.trim().toLowerCase();
+  const root = input.closest(".pf-tools");
+  root.querySelectorAll(".pf-tool").forEach((t) => { t.hidden = !!q && !t.dataset.name.includes(q); });
+  root.querySelectorAll(".pf-area").forEach((a) => { a.hidden = ![...a.querySelectorAll(".pf-tool")].some((t) => !t.hidden); });
+}
+/* ---------------- file labels ---------------- */
+const PROFILE_LABEL = { "candidate-profile.json": "Perfil", "cv.md": "Currículo", "star-stories.md": "STAR Stories" };
+const PHASE_PT = { "1": "Recrutador", "2": "Entrevista técnica", "3": "Gerente",
+  "4.1": "Recrutador", "4.2": "Entrevista técnica", "4.3": "Gerente",
+  recruiter: "Recrutador", technical: "Entrevista técnica", manager: "Gerente" };
+function outputLabel(file) {
+  const f = file.replace(/\.[a-z]+$/i, "");
+  let m;
+  if ((m = f.match(/^07-mock-(.+?)(?:-(\d+))?$/))) return `Simulação · ${PHASE_PT[m[1]] || m[1].replace(/-/g, " ")}${m[2] ? " #" + m[2] : ""}`;
+  if ((m = f.match(/^04-(.+)$/))) return PHASE_PT[m[1].replace(/^4?[.-]?/, "").split("-")[0]] || PHASE_PT[m[1].split("-").pop()] || "Processo seletivo";
+  const BY_STEP = { "01": "Análise", "02": "Sugestões de CV", "03": "Empresa", "05": "Plano de estudo",
+    "06": "Dicas pré-entrevista", "08": "Proposta" };
+  if ((m = f.match(/^(\d{2})/)) && BY_STEP[m[1]]) return BY_STEP[m[1]];
+  if (f === "context") return "Resumo da vaga";
+  return f.replace(/[-_]+/g, " ");
+}
+function pathLabel(path) {
+  if (path.startsWith(MOCK_PREFIX)) return mockLabel(path);
+  if (path === CMP_NEW) return "📊 Nova comparação";
+  if (path.startsWith(CMP_PREFIX)) return "📊 " + comparisonName(path.slice(CMP_PREFIX.length));
+  const p = path.match(/^profile\/(.+)$/);
+  if (p) return PROFILE_LABEL[p[1]] || p[1];
+  const j = path.match(/^outputs\/([^/]+)\/(.+)$/);
+  if (j) {
+    const job = (S.state?.jobs || []).find((x) => x.slug === j[1]);
+    return outputLabel(j[2]) + (job ? " · " + job.company : "");
+  }
+  return path;
+}
+
+/* ---------------- documents (tabs) ---------------- */
+const downloadUrl = (path) => `/api/download?t=${encodeURIComponent(TOKEN)}&path=${encodeURIComponent(path)}`;
+async function openFile(path, opts = {}) {
+  if (/\.pdf$/i.test(path)) { window.open(downloadUrl(path), "_blank", "noopener"); return; }
+  if (!S.tabs.includes(path)) S.tabs.push(path);
+  if (!opts.background) {
+    S.activeTab = path;
+    if (L.chatMax) { L.chatMax = false; saveLayout(); applyLayout(); }
+  }
+  delete S.fileCache[path];
+  save(); renderDocs();
+  if (window.matchMedia("(max-width: 900px)").matches && !opts.background) setMobileView("docs");
+}
+function closeTab(path) {
+  const i = S.tabs.indexOf(path);
+  if (i < 0) return;
+  S.tabs.splice(i, 1); delete S.fileCache[path];
+  if (S.activeTab === path) S.activeTab = S.tabs[Math.min(i, S.tabs.length - 1)] || "home";
+  save(); renderDocs();
+}
+$("#tabs").addEventListener("wheel", (e) => {
+  if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.currentTarget.scrollLeft += e.deltaY; e.preventDefault(); }
+}, { passive: false });
+function renderTabs() {
+  const t = $("#tabs"); t.innerHTML = "";
+  const mk = (id, title, closable) => {
+    const el = document.createElement("div");
+    el.className = "tab" + (S.activeTab === id ? " active" : "");
+    el.title = id === "home" ? "Início" : id;
+    el.innerHTML = `<span>${esc(title)}</span>` + (closable ? `<button class="x" title="Fechar">×</button>` : "");
+    el.onclick = (e) => {
+      if (e.target.classList.contains("x")) { e.stopPropagation(); return closeTab(id); }
+      S.activeTab = id; save(); renderDocs();
+    };
+    el.onauxclick = (e) => { if (e.button === 1 && closable) closeTab(id); };
+    t.appendChild(el);
+  };
+  mk("home", "🏠 Início", false);
+  S.tabs.forEach((p) => mk(p, pathLabel(p), true));
+  const active = t.querySelector(".tab.active"); if (active) active.scrollIntoView({ block: "nearest", inline: "nearest" });
+  const tools = $("#docTools");
+  tools.innerHTML = (S.activeTab === "home" ? "" :
+    `<span class="doc-status" id="docStatus"></span><button class="tool-btn" id="docRefresh" title="Atualizar">⟳</button><button class="tool-btn" id="docAsk" title="Perguntar ao agent sobre este documento">?</button>`)
+    + (S.tabs.length ? `<button class="tool-btn" id="tabListBtn" title="Abas abertas (Alt+← / Alt+→ navega)">⌄</button><button class="tool-btn close-all" id="closeAllTabs" title="Fechar todas as abas (Alt+Shift+W)">×</button>` : "");
+  const tl = $("#tabListBtn"); if (tl) tl.onclick = (e) => { e.stopPropagation(); toggleTabMenu(); };
+  const ca = $("#closeAllTabs");
+  if (ca) ca.onclick = () => { S.tabs = []; S.fileCache = {}; S.activeTab = "home"; save(); renderDocs(); };
+  if (S.activeTab !== "home") {
+    $("#docRefresh").onclick = () => reloadActiveDoc();
+    $("#docAsk").onclick = () => {
+      $("#input").value = `Sobre o documento "${pathLabel(S.activeTab)}" (${S.activeTab}): `;
+      showChat(); $("#input").focus(); autoGrow();
+    };
+  }
+  document.querySelectorAll("[data-file]").forEach((a) => a.classList.toggle("open", a.dataset.file === S.activeTab));
+  document.querySelectorAll(".cmp-item").forEach((el) => el.classList.toggle("open", CMP_PREFIX + el.querySelector("[data-cmp]").dataset.cmp === S.activeTab));
+}
+/* Checklist items ("- [ ] …") are real checkboxes. A tick is written into the Markdown file itself
+   ("- [x]"), which lives in outputs/ or profile/ (gitignored): it survives any browser and the agent sees it. */
+const TASK_KEY = "prep-interview.tasks.v1";  // old browser-only ticks, migrated once into the file
+function loadTicks() { try { return JSON.parse(localStorage.getItem(TASK_KEY) || "{}"); } catch (_) { return {}; } }
+function bindTasks(root, path) {
+  const boxes = [...root.querySelectorAll("li.task input[type=checkbox]")];
+  if (!boxes.length) return;
+  const textOf = (cb) => cb.closest("label").textContent.trim();
+  const progress = document.createElement("div"); progress.className = "task-progress";
+  const h1 = root.querySelector("h1"); if (h1) h1.after(progress);
+  const update = (msg) => {
+    const done = boxes.filter((b) => b.checked).length;
+    progress.innerHTML = `<b>${done}</b> de ${boxes.length} itens feitos` + (msg ? ` · <span class="${msg.startsWith("⚠") ? "warn" : ""}">${esc(msg)}</span>` : "");
+  };
+  const persist = async (cb, idx, checked) => {
+    try {
+      await api("/api/task", { path, index: idx, text: textOf(cb), checked });
+      // keep the cached copy in sync so a re-render shows the same state
+      const c = S.fileCache[path];
+      if (c !== undefined) {
+        let n = -1;
+        S.fileCache[path] = c.split("\n").map((l) => /^\s*(>\s*)?(?:[-*+]|\d+[.)])\s+\[( |x|X)\]\s+/.test(l) && ++n === idx
+          ? l.replace(/\[( |x|X)\]/, checked ? "[x]" : "[ ]") : l).join("\n");
+      }
+      return true;
+    } catch (e) {
+      cb.checked = !checked; cb.closest("li").classList.toggle("done", cb.checked);
+      update("⚠️ " + e.message);
+      return false;
+    }
+  };
+  // one-time migration of ticks saved by older versions in this browser
+  const all = loadTicks(), old = all[path];
+  if (old) {
+    boxes.forEach((cb, idx) => {
+      const k = textOf(cb).slice(0, 160);
+      if (old[k] && !cb.checked) { cb.checked = true; cb.closest("li").classList.add("done"); persist(cb, idx, true); }
+    });
+    delete all[path];
+    try { localStorage.setItem(TASK_KEY, JSON.stringify(all)); } catch (_) {}
+  }
+  boxes.forEach((cb, idx) => {
+    cb.onchange = async () => {
+      cb.closest("li").classList.toggle("done", cb.checked);
+      update();
+      if (await persist(cb, idx, cb.checked)) update("salvo no arquivo");
+    };
+  });
+  update();
+}
+// Re-read the active document from disk and say what happened (it may be unchanged).
+async function reloadActiveDoc() {
+  const path = S.activeTab;
+  if (path === "home") return;
+  if (path.startsWith(MOCK_PREFIX)) return;
+  if (path === CMP_NEW || path.startsWith(CMP_PREFIX)) { await refreshState(); return renderDocs(); }
+  const btn = $("#docRefresh"), status = () => $("#docStatus");
+  btn.classList.add("spin"); btn.disabled = true;
+  const before = S.fileCache[path];
+  try {
+    const content = (await api("/api/file?path=" + encodeURIComponent(path))).content;
+    const t0 = Date.now();
+    S.fileCache[path] = content;
+    if (content !== before) await renderDocs();
+    await new Promise((r) => setTimeout(r, Math.max(0, 350 - (Date.now() - t0))));
+    const hhmm = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    if (S.activeTab === path && status()) {
+      status().textContent = content === before ? `sem alterações · ${hhmm}` : `✓ atualizado · ${hhmm}`;
+      status().classList.toggle("changed", content !== before);
+    }
+  } catch (e) {
+    if (status()) status().textContent = "⚠️ " + e.message;
+  } finally {
+    const b = $("#docRefresh"); if (b) { b.classList.remove("spin"); b.disabled = false; }
+  }
+}
+async function renderDocs() {
+  renderTabs();
+  const body = $("#docBody");
+  if (S.activeTab === "home") { body.innerHTML = ""; body.appendChild(home()); return; }
+  if (S.activeTab === CMP_NEW) return renderComparePicker(body);
+  if (S.activeTab.startsWith(CMP_PREFIX)) return renderComparison(body, S.activeTab.slice(CMP_PREFIX.length));
+  if (S.activeTab.startsWith(MOCK_PREFIX)) return renderMock(body, S.activeTab.slice(MOCK_PREFIX.length));
+  const path = S.activeTab;
+  let content = S.fileCache[path];
+  if (content === undefined) {
+    body.innerHTML = '<div class="doc empty">carregando…</div>';
+    try { content = (await api("/api/file?path=" + encodeURIComponent(path))).content; S.fileCache[path] = content; }
+    catch (e) { body.innerHTML = `<div class="doc"><div class="banner">Não foi possível abrir <code>${esc(path)}</code>: ${esc(e.message)}</div></div>`; return; }
+    if (S.activeTab !== path) return;
+  }
+  const cvm = path.match(/^outputs\/([^/]+)\/02-[^/]*\.md$/);
+  if (cvm && parseCvSuggestions(content).items.length) return renderCvSuggestions(body, path, cvm[1], content);
+  let html;
+  if (path.endsWith(".json")) {
+    let parsed = null; try { parsed = JSON.parse(content); } catch (_) {}
+    html = parsed ? (path === "profile/candidate-profile.json" ? renderProfileDoc(parsed) : renderJsonDoc(parsed)) + `<details class="raw"><summary>Ver JSON bruto</summary><pre><code>${esc(JSON.stringify(parsed, null, 2))}</code></pre></details>`
+                  : "<pre><code>" + esc(content) + "</code></pre>";
+  } else if (path.endsWith(".html")) {
+    html = "<p><em>Arquivo HTML: abra direto no navegador.</em></p><pre><code>" + esc(content.slice(0, 4000)) + "</code></pre>";
+  } else html = md(content);
+  const top = body.scrollTop, same = body.dataset.path === path;
+  body.innerHTML = path === "profile/candidate-profile.json" && html.includes('class="pf-hero"')
+    ? `<div class="doc md">${html}</div>`
+    // the document already opens with its own "# Title": don't add a second one
+    : /^\s*(<!--[\s\S]*?-->\s*)?# /.test(content) ? `<div class="doc md">${html}</div>`
+    : `<div class="doc md"><h1>${esc(pathLabel(path))}</h1>${html}</div>`;
+  bindTasks(body, path);
+  if (path.endsWith(".md")) bindFills(body, path);
+  body.dataset.path = path;
+  if (same) body.scrollTop = top; else body.scrollTop = 0;
+}
+
+
+
+/* ---------------- job comparisons (saved in outputs/.comparisons.json; table built from context.json, no tokens) ---------------- */
+const CMP_NEW = "compare:new";
+const CMP_PREFIX = "compare:";
+const COMPARE_MAX = 3;
+const VERDICT_PT = { strong: "forte", competitive: "competitivo", risky: "arriscado", off_profile: "fora do perfil" };
+const WORK_PT = { remote: "remoto", hybrid: "híbrido", onsite: "presencial", "on-site": "presencial" };
+const clean = (v) => String(v ?? "").replace(/\s*\[infer[^\]]*\]/gi, "").trim();
+const comparisons = () => S.state?.comparisons || [];
+const jobBySlug = (slug) => (S.state?.jobs || []).find((j) => j.slug === slug);
+function comparisonName(id) {
+  const c = comparisons().find((x) => x.id === id);
+  if (!c) return "Comparação";
+  return c.slugs.map((s) => jobBySlug(s)?.company || s).join(" × ");
+}
+function compareTree(st) {
+  const items = comparisons();
+  const open = S.compareOpen;
+  return `<div class="cmp-tree"><div class="cmp-root" id="cmpRoot"><span class="chev">${open ? "▾" : "▸"}</span>📊 Comparar vagas
+      ${items.length ? `<span class="pill">${items.length}</span>` : ""}</div>
+    ${open ? `<div class="files nested">${items.map((c) => `<div class="cmp-item${S.activeTab === CMP_PREFIX + c.id ? " open" : ""}">
+        <a data-cmp="${esc(c.id)}">${esc(comparisonName(c.id))}</a>
+        <button class="cmp-x" data-cmp-del="${esc(c.id)}" title="Remover esta comparação">×</button></div>`).join("")}
+      <a class="cmp-new" data-cmp-new>＋ Nova comparação</a></div>` : ""}</div>`;
+}
+function bindCompareTree() {
+  const root = $("#cmpRoot");
+  if (root) root.onclick = () => {
+    S.compareOpen = !S.compareOpen; save(); renderSidebar();
+    if (S.compareOpen) openFile(CMP_NEW);   // opening the node always offers the job picker
+  };
+  document.querySelectorAll("[data-cmp]").forEach((a) => a.onclick = () => openFile(CMP_PREFIX + a.dataset.cmp));
+  document.querySelectorAll("[data-cmp-new]").forEach((a) => a.onclick = () => openFile(CMP_NEW));
+  document.querySelectorAll("[data-cmp-del]").forEach((b) => b.onclick = async (e) => {
+    e.stopPropagation();
+    const id = b.dataset.cmpDel;
+    if (!confirm(`Remover a comparação "${comparisonName(id)}"? As vagas não são afetadas.`)) return;
+    try { await api("/api/comparisons", { op: "remove", id }); } catch (err) { return alert(err.message); }
+    if (S.tabs.includes(CMP_PREFIX + id)) closeTab(CMP_PREFIX + id);
+    refreshState();
+  });
+}
+function salarySuggestion(ctx) {
+  const s = ctx.interview_prep?.salary_suggestion;
+  if (s && (s.min || s.max)) {
+    const n = (x) => x == null ? "?" : Number(x).toLocaleString("pt-BR");
+    const per = { hour: "/h", month: "/mês", year: "/ano" }[s.period] || "";
+    return `${s.currency || ""} ${n(s.min)}–${n(s.max)}${per}${s.contract ? " · " + s.contract : ""}`.trim();
+  }
+  const txt = JSON.stringify(ctx.interview_prep?.recruiter || "");  // older jobs: range only inside the question titles
+  const m = txt.match(/sugerid[oa]\s*:?\s*([^)"\]]{3,40})/i);
+  return m ? clean(m[1]) : null;
+}
+function compareRows(jobs, ctxs) {
+  const list = (arr, n) => (arr || []).slice(0, n).map((x) => clean(typeof x === "string" ? x : (x.gap || x.requirement || x.note || JSON.stringify(x))));
+  const ul = (items) => items.length ? "<ul>" + items.map((x) => `<li>${inline(x)}</li>`).join("") + "</ul>" : '<span class="empty">—</span>';
+  const val = (x) => x ? inline(clean(x)) : '<span class="empty">—</span>';
+  return [
+    ["Vaga", (j, c) => val(c.job?.title || j.title)],
+    ["Fit", (j, c) => {
+      const sc = c.fit?.score ?? j.score;
+      return sc == null ? val(null) : `<span class="pill score ${scoreClass(sc)}">${esc(String(sc))}</span> ${esc(VERDICT_PT[c.fit?.verdict] || c.fit?.verdict || "")}`;
+    }],
+    ["Modelo e local", (j, c) => val([WORK_PT[c.job?.work_model] || c.job?.work_model, c.job?.location].filter(Boolean).join(" · ")
+      + (c.market === "BR" ? " · vaga nacional" : ""))],
+    ["Salário da vaga", (j, c) => val(/não informado/i.test(c.job?.salary || "") ? null : c.job?.salary)],
+    ["Pretensão sugerida", (j, c) => val(salarySuggestion(c))],
+    ["Maiores gaps", (j, c) => ul((c.fit?.gaps || []).slice().sort((a, b) => (b.impact === "high") - (a.impact === "high")).slice(0, 3).map((g) => (g.impact === "high" ? "🔴 " : "🟡 ") + clean(g.gap || g)))],
+    ["Riscos", (j, c) => ul(list(c.job?.red_flags, 2))],
+    ["Empresa", (j, c) => val(c.company?.workplace_verdict)],
+    ["Candidatura", (j, c) => {
+      const ne = c.application?.next_event;
+      return esc(STATUS_PT[c.application?.status] || "pesquisando") + (ne && ne.date ? `<br><span class="pill event">📅 ${esc(ne.date)}${ne.phase ? " · " + esc(ne.phase) : ""}</span>` : "");
+    }],
+    ["Preparação feita", (j) => {
+      const docs = j.files.filter((f) => f !== "context.json").map(outputLabel);
+      return docs.length ? '<div class="tags">' + docs.map((d) => `<span class="tag">${esc(d)}</span>`).join("") + "</div>" : val(null);
+    }],
+  ];
+}
+/* New comparison: pick 2–3 jobs */
+let pickerSel = [];
+function renderComparePicker(body) {
+  const jobs = S.state?.jobs || [];
+  const slugs = jobs.map((j) => j.slug);
+  pickerSel = pickerSel.filter((x) => slugs.includes(x));
+  const opts = jobs.map((j) => {
+    const on = pickerSel.includes(j.slug), dis = !on && pickerSel.length >= COMPARE_MAX;
+    return `<label class="cmp-opt${on ? " on" : ""}${dis ? " dis" : ""}" title="${dis ? "Máximo de " + COMPARE_MAX + " vagas" : ""}">
+      <input type="checkbox" value="${esc(j.slug)}" ${on ? "checked" : ""} ${dis ? "disabled" : ""}>
+      <b>${esc(j.company)}</b><span>${esc(clean(j.title) || j.slug)}</span>
+      ${j.score != null ? `<span class="pill score ${scoreClass(j.score)}">fit ${esc(String(j.score))}</span>` : ""}</label>`;
+  }).join("");
+  body.innerHTML = `<div class="doc md"><h1>📊 Nova comparação</h1>
+    <p class="empty">Escolha de 2 a ${COMPARE_MAX} vagas. A comparação fica salva em "Comparar vagas", no Perfil.</p>
+    ${jobs.length < 2 ? `<p class="empty">Analise pelo menos 2 vagas para comparar.</p>` : `<div class="cmp-picker">${opts}</div>
+    <div class="cmp-actions"><button class="btn primary" id="cmpCreate" ${pickerSel.length < 2 ? "disabled" : ""}>Comparar ${pickerSel.length || ""} vagas</button>
+    <span class="empty">${pickerSel.length}/${COMPARE_MAX} selecionadas</span></div>`}</div>`;
+  body.querySelectorAll(".cmp-picker input").forEach((cb) => cb.onchange = () => {
+    pickerSel = cb.checked ? [...new Set([...pickerSel, cb.value])].slice(0, COMPARE_MAX) : pickerSel.filter((x) => x !== cb.value);
+    renderComparePicker(body);
+  });
+  const go = $("#cmpCreate");
+  if (go) go.onclick = async () => {
+    go.disabled = true;
+    try {
+      const { id } = await api("/api/comparisons", { op: "add", slugs: pickerSel });
+      pickerSel = [];
+      S.compareOpen = true;
+      await refreshState();
+      const i = S.tabs.indexOf(CMP_NEW); if (i >= 0) S.tabs.splice(i, 1);
+      openFile(CMP_PREFIX + id);
+    } catch (e) { alert(e.message); go.disabled = false; }
+  };
+}
+/* A saved comparison */
+async function renderComparison(body, id) {
+  const c = comparisons().find((x) => x.id === id);
+  if (!c) { body.innerHTML = `<div class="doc"><div class="banner">Esta comparação foi removida.</div></div>`; return; }
+  const sel = c.slugs.filter((s) => jobBySlug(s));
+  const gone = c.slugs.length - sel.length;
+  body.innerHTML = `<div class="doc md"><h1>📊 ${esc(comparisonName(id))}</h1><p class="empty">carregando…</p></div>`;
+  const ctxs = await Promise.all(sel.map((slug) => api(`/api/file?path=${encodeURIComponent("outputs/" + slug + "/context.json")}`)
+    .then((r) => { try { return JSON.parse(r.content); } catch (_) { return {}; } }).catch(() => ({}))));
+  if (S.activeTab !== CMP_PREFIX + id) return;
+  const jobs = sel.map(jobBySlug);
+  let html = `<div class="doc md"><h1>📊 ${esc(comparisonName(id))}</h1>
+    <p class="empty">Criada em ${esc(prim(c.created).replace(/<[^>]+>/g, ""))} · dados atuais das vagas, sem gastar tokens.${gone ? ` ${gone} vaga(s) desta comparação foram excluídas.` : ""}</p>`;
+  if (jobs.length) html += `<table class="cmp"><thead><tr><th></th>${jobs.map((j) => `<th>${esc(j.company)}</th>`).join("")}</tr></thead><tbody>`
+    + compareRows(jobs, ctxs).map(([label, fn]) => `<tr><th>${esc(label)}</th>${jobs.map((j, k) => `<td>${fn(j, ctxs[k] || {})}</td>`).join("")}</tr>`).join("")
+    + `</tbody></table>`;
+  if (c.rec) html += `<h2>Recomendação do agent</h2><p class="empty">${esc(c.rec_at || "")}</p>${md(c.rec)}`;
+  if (jobs.length >= 2) html += `<div class="cmp-actions"><button class="btn ${c.rec ? "" : "primary"}" id="cmpAsk">${c.rec ? "Atualizar a recomendação" : "Pedir recomendação ao agent"}</button>
+    <span class="empty">Prioridade e justificativa (usa tokens). A resposta fica salva aqui.</span></div>`;
+  body.innerHTML = html + "</div>";
+  const ask = $("#cmpAsk");
+  if (ask) ask.onclick = () => {
+    S.pendingRec = id;
+    send(`Compare só estas vagas (--compare): ${sel.map((x) => "outputs/" + x).join(", ")}. `
+      + "Responda com a ordem de prioridade e a justificativa em até 6 linhas, considerando fit, riscos, salário e o andamento de cada uma.");
+  };
+}
+
+/* ---------------- mock interview tab (own Claude session, interactive in the main area) ---------------- */
+const MOCK_PREFIX = "mock:";
+const MOCK_KEY = "prep-interview.mocks.v1";
+const MOCK_PHASES = [
+  ["recruiter", "Recrutador", "4.1"], ["technical", "Entrevista técnica", "4.2"], ["manager", "Gerente", "4.3"],
+];
+const M = (() => { try { return JSON.parse(localStorage.getItem(MOCK_KEY) || "{}"); } catch (_) { return {}; } })();
+function saveMocks() {
+  const ids = Object.keys(M).sort((a, b) => (M[b].updated || 0) - (M[a].updated || 0)).slice(0, 20);
+  const keep = {}; ids.forEach((k) => { keep[k] = M[k]; });
+  try { localStorage.setItem(MOCK_KEY, JSON.stringify(keep)); } catch (_) {}
+}
+function mockLabel(id) {
+  const m = M[id.slice(MOCK_PREFIX.length)];
+  if (!m) return "🎭 Simulação";
+  const ph = MOCK_PHASES.find((p) => p[0] === m.phase);
+  const job = jobBySlug(m.slug);
+  return `🎭 ${ph ? ph[1] : "Simulação"}${job ? " · " + job.company : ""}`;
+}
+function openMock(slug) {
+  const id = Math.random().toString(36).slice(2, 9);
+  M[id] = { slug: slug || S.selectedJob || (S.state?.jobs || [])[0]?.slug || null, phase: "recruiter", n: 6,
+    speak: false, status: "setup", turns: [], updated: Date.now() };
+  saveMocks();
+  openFile(MOCK_PREFIX + id);
+}
+// Only clear requests to start a mock ("quero simular…", "etapa 7", "fazer uma simulação"), not any mention of the word.
+const isMockRequest = (t) => /(^|\]\s*)(etapa 7\b|(quero|vamos|bora|posso)?\s*(fazer|come[çc]ar|iniciar|rodar)?\s*(uma\s+)?(simula[çc][aã]o|simular|mock)\b)/i.test(String(t).trim());
+function mockLang(m) {
+  const job = jobBySlug(m.slug);
+  return job && job.market === "BR" ? "pt-BR" : "en-US";
+}
+function speakText(m, text) {
+  if (!m.speak || !window.speechSynthesis) return;
+  const plain = String(text).replace(/^(question|pergunta)\s+\d+\s+(of|de)\s+\d+\s*/i, "").replace(/[*_`#>|]/g, "");
+  const u = new SpeechSynthesisUtterance(plain); u.lang = mockLang(m); u.rate = 1;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+function mockProgress(m) {
+  const last = [...m.turns].reverse().find((t) => t.role === "interviewer");
+  const hit = last && String(last.text).match(/(?:question|pergunta)\s+(\d+)\s+(?:of|de)\s+(\d+)/i);
+  return hit ? { k: +hit[1], n: +hit[2] } : null;
+}
+/* Generic follower for a server run (used by the mock tab; the chat keeps its own). */
+async function followRun(state, onEvent) {
+  let failures = 0, finished = false;
+  while (!finished && state.runId) {
+    try {
+      const r = await fetch(`/api/run?id=${encodeURIComponent(state.runId)}&from=${state.cursor || 0}`, { headers: { "X-Token": TOKEN } });
+      if (r.status === 404) { onEvent({ t: "error", msg: "A execução não existe mais (servidor reiniciado?)." }); onEvent({ t: "done" }); return; }
+      const reader = r.body.getReader(), dec = new TextDecoder(); let buf = "";
+      for (;;) {
+        const { value, done } = await reader.read(); if (done) break;
+        buf += dec.decode(value, { stream: true }); let nl;
+        while ((nl = buf.indexOf("\n")) >= 0) {
+          const line = buf.slice(0, nl); buf = buf.slice(nl + 1);
+          if (!line.trim()) continue;
+          const { i, ev } = JSON.parse(line);
+          if (i < 0 || i < (state.cursor || 0)) continue;
+          state.cursor = i + 1; onEvent(ev);
+          if (ev.t === "done") finished = true;
+        }
+      }
+    } catch (_) { if (++failures > 20) { onEvent({ t: "error", msg: "Perdi a conexão com o servidor local." }); onEvent({ t: "done" }); return; } }
+    if (!finished) await new Promise((res) => setTimeout(res, document.hidden ? 3000 : 800));
+  }
+}
+async function mockSend(id, text, shown) {
+  const m = M[id]; if (!m || m.status === "running") return;
+  if (serverOutdated()) return alert(RESTART_MSG);
+  if (shown !== null) m.turns.push({ role: "candidate", text: shown ?? text });
+  const reply = { role: "interviewer", text: "", streaming: true, startedAt: Date.now() };
+  m.turns.push(reply); m.status = "running"; m.updated = Date.now(); saveMocks(); rerenderMock(id);
+  try {
+    const { run_id } = await api("/api/chat", { message: text, session_id: m.sessionId || null, model: $("#model").value });
+    m.runId = run_id; m.cursor = 0; saveMocks();
+    await mockFollow(id, reply);
+  } catch (e) { reply.error = e.message; mockFinish(id, reply); }
+}
+const mockFollowing = new Set();
+async function mockFollow(id, reply) {
+  const m = M[id]; mockFollowing.add(id);
+  await followRun(m, (ev) => {
+    if (ev.t === "init" && ev.session_id) m.sessionId = ev.session_id;
+    else if (ev.t === "turn" && reply.text && !reply.text.endsWith("\n\n")) reply.text += "\n\n";
+    else if (ev.t === "text") { reply.text += ev.d; rerenderMockSoon(id); }
+    else if (ev.t === "tools") { (ev.tools || []).forEach((t) => {
+      if ((t.name === "Write" || t.name === "Edit") && /^outputs\/.+\.md$/.test(t.detail || "")) reply.saved = t.detail; }); }
+    else if (ev.t === "error") reply.error = ev.msg;
+    else if (ev.t === "done") { if (ev.session_id) m.sessionId = ev.session_id; if (ev.is_error && ev.error) reply.error = ev.error;
+      S.totalTokens = (S.totalTokens || 0) + (ev.tokens_in || 0) + (ev.tokens_out || 0); updateMeta(); }
+  });
+  mockFollowing.delete(id);
+  mockFinish(id, reply);
+}
+function mockFinish(id, reply) {
+  const m = M[id];
+  reply.streaming = false; m.runId = null;
+  const isFeedback = /pr[oó]ximo\s*:/i.test(reply.text) || /\|\s*-{3,}/.test(reply.text);
+  if (isFeedback) { reply.role = "feedback"; m.status = "done"; }
+  else { m.status = "waiting"; m.askedAt = Date.now(); speakText(m, reply.text); }
+  m.updated = Date.now(); saveMocks(); rerenderMock(id); refreshState();
+}
+function startMock(id) {
+  const m = M[id]; const job = jobBySlug(m.slug); if (!job) return alert("Escolha uma vaga.");
+  const ph = MOCK_PHASES.find((p) => p[0] === m.phase);
+  const lang = mockLang(m) === "pt-BR" ? "português" : "inglês";
+  const q = lang === "inglês" ? "Question k of n" : "Pergunta k de n";
+  mockSend(id, `[Vaga: outputs/${m.slug}] [Simulação na interface] Etapa 7: simulação da fase ${ph[2]} (${ph[1]}), ${m.n} perguntas, em ${lang}. `
+    + `Formato da interface: cada resposta sua é só a fala do entrevistador, começando por uma linha "${q}". Uma pergunta por vez; follow-ups contam `
+    + `como a mesma pergunta. Nada de comentários, notas ou "Próximo:" durante a simulação. Quando eu mandar [encerrar] ou depois da última resposta, `
+    + `dê o feedback completo da etapa 7 (no meu idioma, com a tabela), salve o arquivo da etapa e termine com "Próximo:".`, null);
+}
+let mockRaf = 0;
+function rerenderMockSoon(id) { if (mockRaf) return; mockRaf = requestAnimationFrame(() => { mockRaf = 0; rerenderMock(id); }); }
+function rerenderMock(id) { if (S.activeTab === MOCK_PREFIX + id) renderMock($("#docBody"), id); }
+let recog = null;
+function renderMock(body, id) {
+  const m = M[id];
+  if (!m) { body.innerHTML = `<div class="doc"><div class="banner">Simulação não encontrada.</div></div>`; return; }
+  const jobs = S.state?.jobs || [];
+  const job = jobBySlug(m.slug);
+  if (m.status === "setup") {
+    body.innerHTML = `<div class="doc md mock"><h1>🎭 Simular entrevista</h1>
+      <p class="empty">Uma pergunta por vez, como na entrevista real. Responda escrevendo ou falando; o feedback vem no final.</p>
+      <div class="field"><label>Vaga</label><select id="mkJob">${jobs.map((j) => `<option value="${esc(j.slug)}"${j.slug === m.slug ? " selected" : ""}>${esc(j.company)} · ${esc(clean(j.title))}</option>`).join("")}</select></div>
+      <div class="field"><label>Fase</label><div class="mock-phases">${MOCK_PHASES.map(([k, l, n]) => `<label class="cmp-opt${m.phase === k ? " on" : ""}"><input type="radio" name="mkPhase" value="${k}"${m.phase === k ? " checked" : ""}><b>${l}</b><span>etapa ${n}</span></label>`).join("")}</div></div>
+      <div class="field"><label>Perguntas</label><select id="mkN">${[4, 6, 8].map((n) => `<option${m.n === n ? " selected" : ""}>${n}</option>`).join("")}</select></div>
+      <div class="field"><label class="chk"><input type="checkbox" id="mkSpeak"${m.speak ? " checked" : ""}><span>🔊 Ler as perguntas em voz alta</span></label></div>
+      <div class="cmp-actions"><button class="btn primary" id="mkStart" ${job ? "" : "disabled"}>Começar a simulação</button>
+      <span class="empty">${job && job.market === "BR" ? "Em português (vaga nacional)." : "Em inglês."} Roda numa sessão separada do chat.</span></div></div>`;
+    $("#mkJob").onchange = (e) => { m.slug = e.target.value; saveMocks(); renderTabs(); renderMock(body, id); };
+    body.querySelectorAll("input[name=mkPhase]").forEach((r) => r.onchange = () => { m.phase = r.value; saveMocks(); renderTabs(); renderMock(body, id); });
+    $("#mkN").onchange = (e) => { m.n = +e.target.value; saveMocks(); };
+    $("#mkSpeak").onchange = (e) => { m.speak = e.target.checked; saveMocks(); };
+    $("#mkStart").onclick = () => startMock(id);
+    return;
+  }
+  if (m.status === "running" && m.runId && !mockFollowing.has(id)) {
+    const reply = m.turns[m.turns.length - 1];
+    if (reply) { reply.text = ""; reply.streaming = true; m.cursor = 0; mockFollow(id, reply); }
+  }
+  const prog = mockProgress(m);
+  const ph = MOCK_PHASES.find((p) => p[0] === m.phase);
+  let html = `<div class="doc md mock"><div class="mock-head"><h1>🎭 ${esc(ph ? ph[1] : "Simulação")}${job ? " · " + esc(job.company) : ""}</h1>
+    ${prog ? `<div class="mock-bar"><div style="width:${Math.round(100 * Math.min(prog.k, prog.n) / prog.n)}%"></div></div><span class="empty">Pergunta ${prog.k} de ${prog.n}</span>` : ""}</div><div class="mock-log">`;
+  m.turns.forEach((t, k) => {
+    if (t.role === "candidate") html += `<div class="mk-turn me"><div class="mk-who">Você</div><div class="mk-bubble">${esc(t.text).replace(/\n/g, "<br>")}</div></div>`;
+    else if (t.role === "feedback") html += `<div class="mk-feedback"><h2>📋 Feedback</h2>${md(stripNextLine(t.text))}
+        ${t.saved ? `<p><a class="doc-link" data-open="${esc(t.saved)}">📄 Abrir o arquivo salvo</a></p>` : ""}</div>`;
+    else {
+      const body2 = String(t.text).replace(/^\s*(?:\*\*)?(?:question|pergunta)\s+\d+\s+(?:of|de)\s+\d+(?:\*\*)?\s*\n?/i, "");
+      html += `<div class="mk-turn them"><div class="mk-who">🎙 Entrevistador${t.text && m.speak !== undefined ? ` <button class="tool-btn mk-say" data-say="${k}" title="Ouvir de novo">🔊</button>` : ""}</div>
+        <div class="mk-bubble">${t.streaming && !t.text ? `<span class="run-status"><span class="spinner"></span><span>Entrevistador pensando</span></span>` : md(body2)}</div>
+        ${t.error ? `<div class="warn-box">⚠️ ${esc(t.error)}</div>` : ""}</div>`;
+    }
+  });
+  html += `</div>`;
+  if (m.status === "waiting") {
+    html += `<div class="mk-answer"><textarea id="mkInput" placeholder="Sua resposta… (Ctrl+Enter envia)"></textarea>
+      <div class="mk-actions">
+        ${(window.SpeechRecognition || window.webkitSpeechRecognition) ? `<button class="btn" id="mkMic" title="Falar a resposta (${mockLang(m)})">🎤 Falar</button>` : ""}
+        <span class="empty" id="mkTimer"></span><span style="flex:1"></span>
+        <button class="btn" id="mkSkip">Pular</button>
+        <button class="btn" id="mkEnd">Encerrar e ver feedback</button>
+        <button class="btn primary" id="mkSendBtn">Responder</button></div></div>`;
+  } else if (m.status === "running") {
+    html += `<div class="mk-actions"><span class="empty">Aguarde o entrevistador…</span></div>`;
+  } else if (m.status === "done") {
+    html += `<div class="cmp-actions"><button class="btn primary" id="mkAgain">Nova simulação</button></div>`;
+  }
+  body.innerHTML = html + `</div>`;
+  const log = body; log.scrollTop = log.scrollHeight;
+  body.querySelectorAll("[data-open]").forEach((a) => a.onclick = () => openFile(a.dataset.open));
+  body.querySelectorAll("[data-say]").forEach((b) => b.onclick = () => { const was = m.speak; m.speak = true; speakText(m, m.turns[+b.dataset.say].text); m.speak = was; });
+  const again = $("#mkAgain"); if (again) again.onclick = () => openMock(m.slug);
+  const input = $("#mkInput");
+  if (!input) return;
+  input.focus();
+  const timer = setInterval(() => {
+    const el = $("#mkTimer"); if (!el || !document.body.contains(el)) return clearInterval(timer);
+    const s2 = Math.round((Date.now() - (m.askedAt || Date.now())) / 1000);
+    el.textContent = `⏱ ${fmtElapsed(m.askedAt)}${s2 > 120 ? " · passou de 2 min" : ""}`;
+    el.classList.toggle("late", s2 > 120);
+  }, 1000);
+  const submit = () => { const v = input.value.trim(); if (!v) return; if (recog) recog.stop(); mockSend(id, v); };
+  $("#mkSendBtn").onclick = submit;
+  input.onkeydown = (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit(); } };
+  $("#mkSkip").onclick = () => mockSend(id, "[pulei esta pergunta] Siga para a próxima.", "(pulou a pergunta)");
+  $("#mkEnd").onclick = () => mockSend(id, "[encerrar] Encerre a simulação agora e dê o feedback completo.", "(encerrou a simulação)");
+  const mic = $("#mkMic");
+  if (mic) mic.onclick = () => {
+    if (recog) { recog.stop(); return; }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    recog = new SR(); recog.lang = mockLang(m); recog.continuous = true; recog.interimResults = true;
+    const base = input.value ? input.value.replace(/\s*$/, " ") : "";
+    recog.onresult = (e) => { let txt = ""; for (let i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript; input.value = base + txt; };
+    recog.onend = () => { recog = null; mic.textContent = "🎤 Falar"; mic.classList.remove("primary"); };
+    recog.start(); mic.textContent = "⏹ Parar de falar"; mic.classList.add("primary");
+  };
+}
+
+/* ---------------- [fill in: …] placeholders: click, write it your way, Claude polishes, apply to the file ---------------- */
+function bindFills(root, path) {
+  const marks = [...root.querySelectorAll("mark.fill")];
+  if (!marks.length) return;
+  const bar = document.createElement("div"); bar.className = "fill-bar";
+  bar.innerHTML = `✏️ <b>${marks.length}</b> ${marks.length > 1 ? "campos para completar" : "campo para completar"} · clique em um campo amarelo
+    <button class="btn" id="fillNext">Ir para o próximo</button>`;
+  const anchor = root.querySelector(".task-progress") || root.querySelector("h1");
+  if (anchor) anchor.after(bar);
+  bar.querySelector("#fillNext").onclick = () => { marks[0].scrollIntoView({ block: "center", behavior: "smooth" }); openFillEditor(marks[0], 0, path); };
+  marks.forEach((mk, idx) => {
+    mk.title = "Clique para preencher";
+    mk.tabIndex = 0;
+    mk.onclick = (e) => { e.stopPropagation(); openFillEditor(mk, idx, path); };
+    mk.onkeydown = (e) => { if (e.key === "Enter") openFillEditor(mk, idx, path); };
+  });
+}
+function fillContext(mark) {
+  const block = mark.closest("li, p, td, th, h1, h2, h3, h4") || mark.parentElement;
+  const clone = block.cloneNode(true);
+  const marks = [...block.querySelectorAll("mark.fill")], i = marks.indexOf(mark);
+  const target = clone.querySelectorAll("mark.fill")[i];
+  if (target) target.replaceWith(document.createTextNode("«___»"));
+  // include the question above an answer block, if any, so Claude knows what is being answered
+  const bq = mark.closest("blockquote");
+  let q = "";
+  if (bq) { let prev = bq.previousElementSibling; if (prev && /^(H\d|P)$/.test(prev.tagName)) q = prev.textContent.trim() + "\n"; }
+  return (q + clone.textContent.trim()).slice(0, 1500);
+}
+function closeFillEditor() { const p = document.querySelector(".fill-pop"); if (p) p.remove(); }
+function openFillEditor(mark, idx, path) {
+  closeFillEditor();
+  const ph = mark.dataset.ph;
+  const hint = ph.replace(/^\[(fill in|preencher)\s*:?\s*/i, "").replace(/\]$/, "") || "complete com a sua informação";
+  const ctx = fillContext(mark);
+  const pop = document.createElement("div"); pop.className = "fill-pop";
+  pop.innerHTML = `<div class="fill-head"><b>✏️ Completar</b><span class="empty">${esc(hint)}</span><button class="tool-btn" data-x title="Fechar">×</button></div>
+    <div class="fill-ctx">${esc(ctx).replace("«___»", '<mark class="fill-slot">«___»</mark>')}</div>
+    <label class="fill-lbl">Escreva do seu jeito, em português ou inglês</label>
+    <textarea class="fill-raw" placeholder="Ex.: aviso prévio de 30 dias, posso começar em 5 de janeiro"></textarea>
+    <div class="fill-actions"><button class="btn primary" data-polish>✨ Aperfeiçoar com Claude</button><button class="btn" data-asis>Usar como escrevi</button><span class="empty fill-status"></span></div>
+    <div class="fill-result" hidden><label class="fill-lbl">Sugestão (pode editar)</label><textarea class="fill-out"></textarea>
+      <div class="fill-actions"><button class="btn primary" data-apply>Aplicar no documento</button><button class="btn" data-redo>Aperfeiçoar de novo</button></div></div>`;
+  document.body.appendChild(pop);
+  const r = mark.getBoundingClientRect();
+  const w = Math.min(460, window.innerWidth - 24);
+  pop.style.width = w + "px";
+  pop.style.left = Math.max(12, Math.min(r.left, window.innerWidth - w - 12)) + "px";
+  const below = r.bottom + 8, h = pop.offsetHeight;
+  pop.style.top = (below + h < window.innerHeight - 12 ? below : Math.max(12, r.top - h - 8)) + "px";
+  const raw = pop.querySelector(".fill-raw"), out = pop.querySelector(".fill-out"), status = pop.querySelector(".fill-status");
+  raw.focus();
+  pop.querySelector("[data-x]").onclick = closeFillEditor;
+  const polish = async () => {
+    if (!raw.value.trim()) return raw.focus();
+    status.innerHTML = '<span class="spinner"></span> aperfeiçoando…';
+    pop.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+    try {
+      const res = await api("/api/polish", { text: raw.value, context: ctx, placeholder: ph, model: $("#model").value });
+      out.value = res.text; pop.querySelector(".fill-result").hidden = false; out.focus();
+      status.textContent = res.tokens ? `${fmtTokens(res.tokens)} tokens` : "";
+    } catch (e) { status.textContent = "⚠️ " + e.message; }
+    pop.querySelectorAll("button").forEach((b) => { b.disabled = false; });
+  };
+  const apply = async (text) => {
+    text = String(text || "").trim(); if (!text) return;
+    status.innerHTML = '<span class="spinner"></span> salvando…';
+    try {
+      await api("/api/fill", { path, index: idx, placeholder: ph, text });
+      closeFillEditor(); delete S.fileCache[path]; renderDocs();
+    } catch (e) { status.textContent = "⚠️ " + e.message; }
+  };
+  pop.querySelector("[data-polish]").onclick = polish;
+  pop.querySelector("[data-redo]").onclick = polish;
+  pop.querySelector("[data-asis]").onclick = () => apply(raw.value);
+  pop.querySelector("[data-apply]").onclick = () => apply(out.value);
+  raw.onkeydown = (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); polish(); } };
+  out.onkeydown = (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); apply(out.value); } };
+}
+document.addEventListener("mousedown", (e) => { if (!e.target.closest(".fill-pop") && !e.target.closest("mark.fill")) closeFillEditor(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeFillEditor(); });
+$("#docBody").addEventListener("scroll", () => closeFillEditor(), { passive: true });
+
+/* ---------------- CV suggestions: accept/reject each one, then build the PDF ---------------- */
+function parseCvSuggestions(src) {
+  const lines = String(src || "").replace(/\r/g, "").split("\n");
+  const out = { head: [], summary: "", items: [], rest: [] };
+  let sec = "head", cur = null, field = null;
+  for (const line of lines) {
+    const h2 = line.match(/^##\s+(.*)$/);
+    if (h2) {
+      cur = null; field = null;
+      sec = /resumo|summary/i.test(h2[1]) ? "summary" : /altera|sugest|changes/i.test(h2[1]) ? "items" : "rest";
+      if (sec === "rest") out.rest.push(line);
+      continue;
+    }
+    if (sec === "head") { out.head.push(line); continue; }
+    if (sec === "summary") { if (/^\s*>/.test(line)) out.summary += line.replace(/^\s*>\s?/, "") + "\n"; continue; }
+    if (sec === "rest") { out.rest.push(line); continue; }
+    const start = line.match(/^\s*\*\*\s*(\d+)[.)]\s*(.*?)\*\*\s*$/) || line.match(/^\s*(\d+)[.)]\s+\[(.+?)\]\s*$/);
+    if (start) {
+      cur = { n: +start[1], label: start[2].replace(/^\[|\]$/g, "").trim(), before: "", after: "", why: "" };
+      out.items.push(cur); field = null; continue;
+    }
+    if (!cur) continue;
+    const kv = line.match(/^\s*(Antes|Before|Depois|After|Por qu[eê]|Why)\s*:\s*(.*)$/i);
+    if (kv) {
+      field = /^(antes|before)/i.test(kv[1]) ? "before" : /^(depois|after)/i.test(kv[1]) ? "after" : "why";
+      cur[field] = kv[2]; continue;
+    }
+    if (field && line.trim()) cur[field] += "\n" + line;
+  }
+  out.summary = out.summary.trim();
+  return out;
+}
+async function renderCvSuggestions(body, path, slug, content) {
+  const doc = parseCvSuggestions(content);
+  let ctx = {};
+  try { ctx = JSON.parse((await api(`/api/file?path=${encodeURIComponent("outputs/" + slug + "/context.json")}`)).content); } catch (_) {}
+  if (S.activeTab !== path) return;
+  const acc = new Set((ctx.cv_update?.accepted || []).map(Number)), rej = new Set((ctx.cv_update?.rejected || []).map(Number));
+  const job = jobBySlug(slug);
+  const pdfs = (job?.files || []).filter((f) => /\.pdf$/i.test(f));
+  const draw = () => {
+    const nA = doc.items.filter((it) => acc.has(it.n)).length, nR = doc.items.filter((it) => rej.has(it.n)).length;
+    const pending = doc.items.length - nA - nR;
+    let h = `<div class="doc md cvs">${md(doc.head.join("\n"))}
+      <div class="cvs-bar"><span><b class="ok">${nA}</b> aceitas · <b class="bad">${nR}</b> recusadas · <b>${pending}</b> pendentes</span>
+        <span style="flex:1"></span>
+        <button class="btn" data-all="accept">Aceitar todas</button>
+        <button class="btn" data-all="reset">Limpar</button>
+        <button class="btn primary" id="cvBuild" ${nA ? "" : "disabled"} title="O agent aplica só as aceitas e a interface gera o PDF">📄 Gerar CV em PDF (${nA})</button></div>
+      ${pdfs.length ? `<div class="cvs-pdfs">${pdfs.map((f) => `<a class="btn" href="${downloadUrl(`outputs/${slug}/${f}`)}" target="_blank" rel="noopener">⬇️ ${esc(f)}</a>`).join("")}</div>` : ""}`;
+    if (doc.summary) h += `<section class="cvs-summary"><div class="cvs-label">Resumo (nova versão)</div>${md(doc.summary)}
+      <div class="empty">Entra no CV se você aceitar a sugestão do resumo abaixo.</div></section>`;
+    h += doc.items.map((it) => {
+      const st = acc.has(it.n) ? "accepted" : rej.has(it.n) ? "rejected" : "pending";
+      const blank = (t) => !t.trim() || /^[—–-]$/.test(t.trim());
+      return `<section class="cvs-item ${st}" data-n="${it.n}">
+        <div class="cvs-top"><span class="cvs-num">${it.n}</span><span class="cvs-label">${esc(it.label)}</span>
+          <span class="cvs-state">${st === "accepted" ? "✓ aceita" : st === "rejected" ? "✗ recusada" : "pendente"}</span></div>
+        <div class="cvs-grid">
+          <div class="cvs-before"><div class="cvs-k">Antes</div>${blank(it.before) ? '<span class="empty">(novo)</span>' : md(it.before)}</div>
+          <div class="cvs-after"><div class="cvs-k">Depois</div>${md(it.after)}</div>
+        </div>
+        ${it.why ? `<div class="cvs-why"><span class="cvs-k">Por quê</span> ${inline(it.why.replace(/\n/g, " "))}</div>` : ""}
+        <div class="cvs-actions">
+          <button class="btn ${st === "accepted" ? "primary" : ""}" data-act="accept">✓ Aceitar</button>
+          <button class="btn ${st === "rejected" ? "danger-on" : ""}" data-act="reject">✗ Recusar</button></div></section>`;
+    }).join("");
+    if (doc.rest.join("").trim()) h += `<div class="cvs-rest">${md(doc.rest.join("\n"))}</div>`;
+    const top = body.scrollTop;
+    body.innerHTML = h + "</div>";
+    body.scrollTop = top;
+    bind();
+  };
+  const persist = () => api("/api/cv_choices", { slug, accepted: [...acc], rejected: [...rej] })
+    .catch((e) => alert("Não foi possível salvar a escolha: " + e.message));
+  const bind = () => {
+    body.querySelectorAll(".cvs-item").forEach((sec) => {
+      const n = +sec.dataset.n;
+      sec.querySelectorAll("[data-act]").forEach((b) => b.onclick = () => {
+        const a = b.dataset.act;
+        if (a === "accept") { if (acc.has(n)) acc.delete(n); else { acc.add(n); rej.delete(n); } }
+        else { if (rej.has(n)) rej.delete(n); else { rej.add(n); acc.delete(n); } }
+        persist(); draw();
+      });
+    });
+    body.querySelectorAll("[data-all]").forEach((b) => b.onclick = () => {
+      acc.clear(); rej.clear();
+      if (b.dataset.all === "accept") doc.items.forEach((it) => acc.add(it.n));
+      persist(); draw();
+    });
+    const build = $("#cvBuild");
+    if (build) build.onclick = () => {
+      const list = doc.items.filter((it) => acc.has(it.n)).map((it) => it.n);
+      S.pendingPdf = `outputs/${slug}/cv-editado.html`;
+      send(`[Vaga: outputs/${slug}] Edição do CV (etapa 2): aplique só as sugestões aceitas (${list.join(", ")}), que estão em context.json → cv_update.accepted, e nenhuma outra. `
+        + `Escreva o CV editado como HTML pronto para impressão em outputs/${slug}/cv-editado.html: amigável para ATS (uma coluna, texto selecionável, fonte padrão, `
+        + `sem tabelas para conteúdo), mantendo a ordem das seções e o estilo do original, com o cabeçalho de contato lido do CV original. Não gere o PDF: a interface converte.`);
+    };
+  };
+  draw();
+}
+/* ---------------- tab navigation (VS Code style; Alt because the browser owns Ctrl+Tab/Ctrl+W) ---------------- */
+const allTabs = () => ["home", ...S.tabs];
+function activateTab(id) { if (!allTabs().includes(id)) return; S.activeTab = id; save(); renderDocs(); }
+function cycleTab(dir) {
+  const list = allTabs(), i = list.indexOf(S.activeTab);
+  activateTab(list[(i + dir + list.length) % list.length]);
+}
+function closeTabMenu() { const m = document.querySelector(".tab-menu"); if (m) m.remove(); }
+function toggleTabMenu() {
+  if (document.querySelector(".tab-menu")) return closeTabMenu();
+  const btn = $("#tabListBtn"); if (!btn) return;
+  const r = btn.getBoundingClientRect();
+  const menu = document.createElement("div"); menu.className = "tab-menu";
+  allTabs().forEach((id, n) => {
+    const b = document.createElement("button");
+    b.className = id === S.activeTab ? "on" : "";
+    b.innerHTML = `<span>${esc(id === "home" ? "🏠 Início" : pathLabel(id))}</span>${n < 9 ? `<span class="k">Alt+${n + 1}</span>` : ""}`;
+    b.onclick = () => { closeTabMenu(); activateTab(id); };
+    menu.appendChild(b);
+  });
+  menu.insertAdjacentHTML("beforeend", `<div class="hint">Alt+← / Alt+→ anterior/próxima · Alt+W fecha · Alt+Shift+W fecha todas</div>`);
+  document.body.appendChild(menu);
+  menu.style.top = r.bottom + 4 + "px";
+  menu.style.left = Math.max(8, Math.min(r.right - menu.offsetWidth, window.innerWidth - menu.offsetWidth - 8)) + "px";
+}
+document.addEventListener("click", (e) => { if (!e.target.closest(".tab-menu")) closeTabMenu(); });
+document.addEventListener("keydown", (e) => {
+  if (!e.altKey || e.ctrlKey || e.metaKey || document.querySelector(".modal-bg.open")) return;
+  let handled = true;
+  if (e.key === "ArrowRight") cycleTab(1);
+  else if (e.key === "ArrowLeft") cycleTab(-1);
+  else if (/^[1-9]$/.test(e.key) || /^Digit[1-9]$/.test(e.code)) { const n = +(e.code.replace("Digit", "") || e.key); const id = allTabs()[n - 1]; if (id) activateTab(id); }
+  else if ((e.key === "w" || e.key === "W" || e.code === "KeyW") && e.shiftKey) { S.tabs = []; S.fileCache = {}; activateTab("home"); }
+  else if (e.key === "w" || e.code === "KeyW") { if (S.activeTab !== "home") closeTab(S.activeTab); }
+  else handled = false;
+  if (handled) { e.preventDefault(); closeTabMenu(); }
+});
+/* ---------------- home ---------------- */
+function home() {
+  const st = S.state || { jobs: [], profile: false };
+  const w = document.createElement("div"); w.className = "doc home";
+  const urgent = st.jobs.filter((j) => j.next_event && j.next_event.date)
+    .sort((a, b) => String(a.next_event.date).localeCompare(String(b.next_event.date)))[0];
+  let html = "";
+  if (serverOutdated()) html += `<div class="banner">⚠️ ${esc(RESTART_MSG)}</div>`;
+  if (st.claude === false) html += `<div class="banner">⚠️ O Claude Code não foi encontrado no PATH do servidor. Instale e faça login (<code>claude</code>) e reinicie a interface.</div>`;
+  html += `<h1>Vamos preparar sua próxima entrevista.</h1><p>Os documentos abrem aqui em abas; converse com o agent no chat à direita.</p><div class="grid">`;
+  if (!st.profile) html += tile("👤", "Criar meu perfil", "Uma vez só: CV + questionário único", "profile");
+  html += tile("📋", "Analisar uma vaga nova", "CV + descrição da vaga → fit e próximos passos", "newjob");
+  if (urgent) html += tile("⏰", `Próxima: ${esc(urgent.company)}`, `${esc(urgent.next_event.phase || "entrevista")} em ${esc(urgent.next_event.date)}`, "job:" + urgent.slug);
+  st.jobs.slice(0, 4).forEach((j) => { if (!urgent || j.slug !== urgent.slug) html += tile("💼", esc(j.company), `${esc(j.title || "")}${j.score != null ? " · fit " + j.score : ""}`, "job:" + j.slug); });
+  html += tile("🎭", "Simular uma entrevista", "Uma pergunta por vez, com voz opcional e feedback no final", "mock");
+  html += tile("🧭", "Painel das minhas vagas", "Resumo do que está em andamento e o que fazer agora", "say:Mostre o painel das minhas vagas e sugira o próximo passo.");
+  html += `</div>`;
+  w.innerHTML = html;
+  w.querySelectorAll("[data-act]").forEach((b) => b.onclick = () => act(b.dataset.act));
+  return w;
+}
+function tile(icon, title, sub, action) {
+  return `<button class="card tile" data-act="${esc(action)}"><div class="big">${icon}</div><b>${title}</b><span>${sub}</span></button>`;
+}
+function act(a) {
+  if (a === "profile") return openModal("#profileModal");
+  if (a === "newjob") return openNewJob();
+  if (a.startsWith("job:")) return selectJob(a.slice(4), true);
+  if (a === "mock") return openMock(S.selectedJob);
+  if (a.startsWith("say:")) return send(a.slice(4));
+}
+
+/* ---------------- chat rendering ---------------- */
+const TOOL_LABEL = {
+  Read: "📄 Lendo", Write: "💾 Salvando", Edit: "💾 Atualizando", WebSearch: "🔎 Pesquisando",
+  WebFetch: "🌐 Abrindo", Bash: "⚙️ Executando", Agent: "🤖 Subagente", Task: "🤖 Subagente",
+  Skill: "🧩 Carregando", Glob: "🔍 Procurando", Grep: "🔍 Procurando",
+};
+/* What the agent is doing right now, in words (shown with a spinner + elapsed time) */
+const TOOL_STATUS = {
+  WebSearch: "Pesquisando na web", WebFetch: "Lendo uma página", Read: "Lendo arquivos",
+  Write: "Salvando o documento", Edit: "Atualizando o documento", Agent: "Pesquisa em paralelo (subagente)",
+  Task: "Pesquisa em paralelo (subagente)", Bash: "Convertendo arquivo", Glob: "Procurando arquivos",
+  Grep: "Procurando nos arquivos", Skill: "Carregando instruções",
+};
+function statusText(m) {
+  if (m.phase === "tool") {
+    const t = m.tools && m.tools[m.tools.length - 1];
+    return (t && TOOL_STATUS[t.name]) || "Executando uma ação";
+  }
+  if (m.phase === "thinking") return m.tools && m.tools.length ? "Analisando os resultados" : "Pensando";
+  if (m.phase === "init") return "Lendo as instruções do agent";
+  return "Iniciando o agent";
+}
+function fmtElapsed(since) {
+  const s = Math.max(0, Math.round((Date.now() - (since || Date.now())) / 1000));
+  return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m${String(s % 60).padStart(2, "0")}s`;
+}
+setInterval(() => {
+  document.querySelectorAll(".run-status .elapsed").forEach((el) => { el.textContent = fmtElapsed(+el.dataset.since); });
+}, 1000);
+
+// Only documents the candidate reads; internal state/caches stay out of the chat.
+function userDocs(written) {
+  return [...new Set(written || [])].filter((p) => /\.md$/.test(p) && !/\/companies\//.test(p)
+    && /^(outputs\/[^/]+\/\d{2}|profile\/(cv|star-stories)\.md$)/.test(p));
+}
+function stripNextLine(text) {
+  const lines = String(text || "").split("\n");
+  for (let k = lines.length - 1; k >= 0; k--) {
+    if (/pr[oó]ximo\s*:/i.test(lines[k])) { lines.splice(k, 1); break; }
+  }
+  return lines.join("\n").replace(/\s+$/, "");
+}
+
+function renderMessage(m, idx) {
+  const div = document.createElement("div");
+  div.className = "msg " + m.role;
+  const b = document.createElement("div");
+  b.className = "bubble";
+  if (m.role === "user") {
+    const tag = String(m.text).match(/^\[Vaga: outputs\/([^\]]+)\]\s*/);
+    if (tag) {
+      const job = (S.state?.jobs || []).find((j) => j.slug === tag[1]);
+      const name = job ? job.company + (job.title ? " · " + job.title : "") : tag[1];
+      b.innerHTML = `<span class="pill event msg-tag">💼 ${esc(name)}</span>`;
+      b.appendChild(document.createTextNode(m.text.slice(tag[0].length)));
+    } else b.textContent = m.text;
+  } else {
+    if (m.tools && m.tools.length) {
+      const a = document.createElement("div"); a.className = "activity";
+      const shown = m.tools.slice(-5);
+      if (m.tools.length > 5) a.insertAdjacentHTML("beforeend", `<div>… +${m.tools.length - 5} ações</div>`);
+      shown.forEach((t, k) => {
+        const running = m.streaming && m.phase === "tool" && k === shown.length - 1;
+        a.insertAdjacentHTML("beforeend",
+          `<div class="tool ${running ? "running" : "done"}"><span class="mark">${running ? '<span class="spinner"></span>' : "✓"}</span>${TOOL_LABEL[t.name] || "• " + esc(t.name || "")} ${t.detail ? "<code>" + esc(t.detail) + "</code>" : ""}</div>`);
+      });
+      b.appendChild(a);
+    }
+    // When finished, the "Próximo: 1) … 2) …" line becomes buttons, so drop it from the text.
+    const opts = !m.streaming ? nextOptions(m.text) : [];
+    if (m.text || !m.streaming) {
+      const body = document.createElement("div");
+      body.className = "md" + (m.streaming && m.phase === "writing" ? " typing" : "");
+      body.innerHTML = md((opts.length ? stripNextLine(m.text) : m.text) || "_(sem texto)_");
+      body.querySelectorAll("li.task input").forEach((i) => { i.disabled = true; });
+      b.appendChild(body);
+    }
+    if (m.streaming && m.phase !== "writing") {
+      b.insertAdjacentHTML("beforeend",
+        `<div class="run-status"><span class="spinner"></span><span>${esc(statusText(m))}</span><span class="elapsed" data-since="${m.startedAt || Date.now()}">${fmtElapsed(m.startedAt)}</span></div>`);
+    }
+    const docs = userDocs(m.written);
+    if (docs.length && !m.streaming) {
+      const sv = document.createElement("div"); sv.className = "saved";
+      sv.innerHTML = `<span class="saved-title">Salvo</span>`;
+      docs.forEach((p) => {
+        const btn = document.createElement("button"); btn.className = "doc-link";
+        btn.textContent = "📄 " + pathLabel(p); btn.title = "Abrir " + p;
+        btn.onclick = () => openFile(p);
+        sv.appendChild(btn);
+      });
+      b.appendChild(sv);
+    }
+    if (m.pdf) b.insertAdjacentHTML("beforeend", `<div class="saved"><span class="saved-title">PDF</span><a class="doc-link" href="${downloadUrl(m.pdf)}" target="_blank" rel="noopener">⬇️ ${esc(m.pdf.split("/").pop())}</a></div>`);
+    else if (m.pdfStatus) b.insertAdjacentHTML("beforeend", `<div class="msg-meta" style="text-align:left">${esc(m.pdfStatus)}</div>`);
+    if (m.denied && m.denied.length) b.insertAdjacentHTML("beforeend",
+      `<div class="warn-box">⚠️ Ações bloqueadas pela interface: ${m.denied.map(esc).join(", ")}. Se precisar delas, use o agent no terminal.</div>`);
+    if (m.error) b.insertAdjacentHTML("beforeend", `<div class="warn-box">⚠️ ${esc(m.error)}</div>`);
+    if (idx === S.messages.length - 1 && !m.streaming && !S.running) {
+      if (opts.length) {
+        const nx = document.createElement("div"); nx.className = "next";
+        nx.innerHTML = `<span class="next-title">Próximo passo</span>`;
+        opts.forEach((o) => {
+          const btn = document.createElement("button"); btn.className = "btn";
+          btn.textContent = o.label.replace(/^\w/, (c) => c.toUpperCase());
+          btn.onclick = () => send(btn.textContent);
+          nx.appendChild(btn);
+        });
+        b.appendChild(nx);
+      }
+    }
+    if (m.meta && !m.streaming) {
+      const mt = document.createElement("div"); mt.className = "msg-meta";
+      mt.textContent = (m.meta.short || String(m.meta)).replace(/\s*·\s*≈ US\$ [\d.,]+/g, ""); if (m.meta.full) mt.title = m.meta.full;
+      b.appendChild(mt);
+    }
+  }
+  div.appendChild(b);
+  return div;
+}
+function renderLog() {
+  const log = $("#log");
+  log.innerHTML = "";
+  if (!S.messages.length) {
+    log.innerHTML = `<div class="chat-empty"><b>Converse com o agent.</b><br>Exemplos: “analise esta vaga”, “prepare a entrevista técnica”, “quero treinar”, “recebi uma proposta”. Os documentos gerados abrem nas abas ao lado.</div>`;
+  } else S.messages.forEach((m, i) => log.appendChild(renderMessage(m, i)));
+  renderChips();
+  updateMeta();
+}
+let raf = 0;
+function renderLastSoon() {
+  if (raf) return;
+  raf = requestAnimationFrame(() => {
+    raf = 0;
+    const log = $("#log"), idx = S.messages.length - 1;
+    if (idx < 0) return;
+    const el = renderMessage(S.messages[idx], idx);
+    const nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 140;
+    if (log.lastChild && log.lastChild.classList && log.lastChild.classList.contains("msg")) log.replaceChild(el, log.lastChild);
+    else log.appendChild(el);
+    if (nearBottom) log.scrollTop = log.scrollHeight;
+  });
+}
+function scrollBottom() { const log = $("#log"); log.scrollTop = log.scrollHeight; }
+function fmtTokens(n) {
+  n = n || 0;
+  return n >= 1e6 ? (n / 1e6).toFixed(1).replace(".", ",") + " mi" : n >= 1000 ? Math.round(n / 1000) + "k" : String(n);
+}
+function updateMeta() {
+  const parts = [];
+  if (S.sessionId) parts.push("sessão " + S.sessionId.slice(0, 8));
+  if (S.totalTokens) parts.push(fmtTokens(S.totalTokens) + " tokens");
+  $("#sessionMeta").textContent = parts.join(" · ");
+}
+
+/* ---------------- chips ---------------- */
+const CTX_WARN = 90000;  // per-step context above this = time for a fresh conversation
+const JOB_ACTIONS = [
+  ["Continuar", "Vamos continuar a preparação desta vaga. Qual é o próximo passo?"],
+  ["2 · CV", "Etapa 2: sugestões de ajuste do CV para esta vaga."],
+  ["3 · Empresa", "Etapa 3: insights da empresa e respostas sobre ela."],
+  ["4.1 · Recrutador", "Etapa 4, fase 4.1: conversa com o recrutador."],
+  ["4.2 · Técnica", "Etapa 4, fase 4.2: entrevista técnica."],
+  ["4.3 · Gerente", "Etapa 4, fase 4.3: entrevista com o gerente."],
+  ["5 · Plano", "Etapa 5: plano de estudo para os gaps."],
+  ["6 · Dicas", "Etapa 6: dicas pré-entrevista."],
+  ["7 · Simulação", "Etapa 7: simulação de entrevista."],
+  ["8 · Proposta", "Etapa 8: recebi uma proposta, me ajude a negociar."],
+  ["Debrief", "Acabei de fazer uma entrevista desta vaga, vamos fazer o debrief."],
+];
+function renderChips() {
+  const c = $("#chips"); c.innerHTML = "";
+  if (serverOutdated()) c.insertAdjacentHTML("beforeend", `<div class="banner">⚠️ ${esc(RESTART_MSG)}</div>`);
+  if ((S.ctxPerStep || 0) > CTX_WARN && S.messages.length && !S.running) {
+    c.insertAdjacentHTML("beforeend", `<div class="banner ctx-warn">🪫 Conversa longa: cada passo já carrega ~${fmtTokens(S.ctxPerStep)} tokens de contexto.
+      Comece uma nova para economizar; o progresso das vagas fica salvo nos arquivos. <button class="btn" id="ctxNew">Nova conversa</button></div>`);
+    c.querySelector("#ctxNew").onclick = () => { S.sessionId = null; S.messages = []; S.totalTokens = 0; S.ctxPerStep = 0; save(); renderLog(); };
+  }
+  const job = S.selectedJob && (S.state?.jobs || []).find((j) => j.slug === S.selectedJob);
+  if (job) {
+    const tag = document.createElement("span"); tag.className = "pill event"; tag.textContent = job.company;
+    c.appendChild(tag);
+    JOB_ACTIONS.forEach(([l, text]) => c.appendChild(l.startsWith("7 ") ? chip("🎭 Simulação", null, () => openMock(job.slug)) : chip(l, `[Vaga: outputs/${job.slug}] ${text}`)));
+  } else {
+    [["+ Nova vaga", null, openNewJob], ["Painel", "Mostre o painel das minhas vagas."],
+     ["🎭 Simular entrevista", null, () => openMock(S.selectedJob)],
+     ["Atualizar perfil", "Quero atualizar meu perfil (etapa 0)."]]
+      .forEach(([l, t, fn]) => c.appendChild(chip(l, t, fn)));
+  }
+}
+function chip(text, msg, fn) {
+  const b = document.createElement("button"); b.className = "chip"; b.textContent = text;
+  b.onclick = fn || (() => send(msg));
+  return b;
+}
+
+/* ---------------- sidebar ---------------- */
+async function refreshState() {
+  const hadState = !!S.state;
+  try { S.state = await api("/api/state"); } catch (e) { S.state = S.state || { jobs: [], profile: false }; }
+  renderSidebar(); renderChips(); renderTabs();
+  // Views that depend on state (name, jobs) must redraw once it arrives on page load.
+  if (S.activeTab === "home" || (!hadState && S.activeTab !== "home" && !S.activeTab.startsWith(MOCK_PREFIX))) renderDocs();
+}
+function scoreClass(s) { return s == null ? "" : s >= 75 ? "good" : s >= 60 ? "mid" : "low"; }
+const STATUS_PT = { researching: "pesquisando", applied: "candidatou", recruiter: "recrutador", technical: "técnica",
+  manager: "gerente", offer: "proposta", accepted: "aceita", rejected: "recusada", withdrawn: "desistiu" };
+// "Maria da Silva Souza" -> "Maria Souza"
+function shortName(full) {
+  const p = String(full || "").trim().split(/\s+/).filter(Boolean);
+  return p.length > 2 ? `${p[0]} ${p[p.length - 1]}` : p.join(" ");
+}
+function renderSidebar() {
+  const st = S.state; if (!st) return;
+  const profFiles = st.profile_files.filter((f) => PROFILE_LABEL[f])
+    .sort((a, b) => Object.keys(PROFILE_LABEL).indexOf(a) - Object.keys(PROFILE_LABEL).indexOf(b));
+  $("#profileCard").innerHTML = st.profile
+    ? `<div class="profile-name">👤 ${esc(shortName(st.candidate_name) || "Perfil criado")}</div><div class="files">${profFiles.map((f) => `<a data-file="profile/${esc(f)}">${PROFILE_LABEL[f]}</a>`).join("")}</div>${st.jobs.length >= 2 ? compareTree(st) : ""}`
+    : `<span class="empty">Ainda não existe.</span><br><button class="btn primary" style="margin-top:8px" id="mkProfile">Criar perfil</button>`;
+  const mk = $("#mkProfile"); if (mk) mk.onclick = () => openModal("#profileModal");
+  const jobs = $("#jobs"); jobs.innerHTML = "";
+  if (!st.jobs.length) jobs.innerHTML = `<div class="empty">Nenhuma vaga ainda.</div>`;
+  const byCompany = new Map();
+  st.jobs.forEach((j) => {
+    const key = (j.company || j.slug).trim();
+    if (!byCompany.has(key)) byCompany.set(key, []);
+    byCompany.get(key).push(j);
+  });
+  byCompany.forEach((list, company) => {
+    const card = document.createElement("div");
+    card.className = "card company" + (list.some((j) => j.slug === S.selectedJob) ? " active" : "");
+    card.innerHTML = `<div class="name">${esc(company)}</div>`;
+    const ul = document.createElement("ul"); ul.className = "roles";
+    list.forEach((j) => {
+      const open = S.selectedJob === j.slug;
+      const li = document.createElement("li");
+      li.className = open ? "active open" : "";
+      const ev = j.next_event && j.next_event.date ? `<span class="pill event">📅 ${esc(j.next_event.date)}${j.next_event.phase ? " · " + esc(j.next_event.phase) : ""}</span>` : "";
+      const docs = j.files.filter((f) => f !== "context.json");
+      li.innerHTML = `<div class="job-head"><span class="chev">${open ? "▾" : "▸"}</span><div style="min-width:0;flex:1">
+        <div class="role">${esc(j.title || j.slug)}</div>
+        <div class="row">${j.score != null ? `<span class="pill score ${scoreClass(j.score)}">fit ${esc(String(j.score))}</span>` : ""}
+        <span class="pill">${esc(STATUS_PT[j.status] || j.status)}</span>${ev}
+        ${j.market === "BR" ? `<span class="pill pill-br" title="Vaga nacional: preparação em português">BR · PT</span>` : ""}
+        ${!open && docs.length ? `<span class="pill">${docs.length} doc${docs.length > 1 ? "s" : ""}</span>` : ""}</div></div></div>`;
+      li.querySelector(".job-head").onclick = () => selectJob(open ? null : j.slug);
+      if (open) {
+        // Expanded: the step documents that already ran, as a nested list
+        const box = document.createElement("div");
+        box.className = "files nested";
+        box.innerHTML = (docs.map((f) => `<a data-file="outputs/${esc(j.slug)}/${esc(f)}">${esc(outputLabel(f))}</a>`).join("")
+          || `<span class="empty">nenhuma etapa rodou ainda</span>`)
+          + `<a class="mock-link" data-mock="${esc(j.slug)}">🎭 Simular entrevista</a>`
+          + `<button class="del-job" title="Mover a vaga para a lixeira">🗑 Excluir vaga</button>`;
+        box.querySelector(".del-job").onclick = (e) => { e.stopPropagation(); deleteJob(j.slug); };
+        li.appendChild(box);
+      }
+      ul.appendChild(li);
+    });
+    card.appendChild(ul);
+    jobs.appendChild(card);
+  });
+  bindCompareTree();
+  document.querySelectorAll("[data-mock]").forEach((a) => a.onclick = (e) => { e.stopPropagation(); openMock(a.dataset.mock); });
+  document.querySelectorAll("[data-file]").forEach((a) => {
+    a.onclick = () => { openFile(a.dataset.file); $("#sidebar").classList.remove("open"); };
+    a.classList.toggle("open", a.dataset.file === S.activeTab);
+  });
+}
+async function deleteJob(slug) {
+  const job = (S.state?.jobs || []).find((j) => j.slug === slug);
+  if (!job) return;
+  if (S.running) return alert("Espere a resposta atual terminar antes de excluir uma vaga.");
+  const name = job.company + (job.title ? " · " + job.title : "");
+  if (!confirm(`Excluir a vaga "${name}"?\n\nTodos os documentos dela (análise, empresa, entrevistas…) vão para outputs/.trash/ e podem ser recuperados de lá. Seu perfil e o cache da empresa não são afetados.`)) return;
+  try {
+    await api("/api/delete_job", { slug });
+    const prefix = `outputs/${slug}/`;
+    S.tabs.filter((p) => p.startsWith(prefix)).forEach((p) => { delete S.fileCache[p]; });
+    S.tabs = S.tabs.filter((p) => !p.startsWith(prefix));
+    if (String(S.activeTab).startsWith(prefix)) S.activeTab = "home";
+    if (S.selectedJob === slug) S.selectedJob = null;
+    save(); renderDocs(); await refreshState();
+  } catch (e) { alert("Não foi possível excluir: " + e.message); }
+}
+
+function selectJob(slug, andContinue) {
+  S.selectedJob = slug; save(); renderSidebar(); renderChips();
+  $("#sidebar").classList.remove("open");
+  if (andContinue && slug) send(`[Vaga: outputs/${slug}] Vamos continuar a preparação desta vaga. Qual é o próximo passo?`);
+}
+
+/* ---------------- chat run (survives tab switches / reloads) ---------------- */
+let attaching = false;
+async function send(text) {
+  text = String(text || "").trim();
+  if (!text || S.running) return;
+  if (serverOutdated()) { alert(RESTART_MSG); return; }
+  if (isMockRequest(text) && (S.state?.jobs || []).length) {
+    const tagged = text.match(/^\[Vaga: outputs\/([^\]]+)\]/);
+    openMock(tagged ? tagged[1] : S.selectedJob);
+    return;
+  }
+  showChat();
+  S.messages.push({ role: "user", text });
+  S.messages.push({ role: "assistant", text: "", tools: [], written: [], streaming: true, phase: "starting", startedAt: Date.now() });
+  renderLog(); scrollBottom(); setRunning(true);
+  try {
+    const { run_id } = await api("/api/chat", { message: text, session_id: S.sessionId, model: $("#model").value });
+    if (!run_id) throw new Error(RESTART_MSG);
+    S.running = run_id; S.cursor = 0; save();
+    attach();
+  } catch (e) {
+    finishRun("Não foi possível iniciar: " + e.message);
+  }
+}
+async function attach() {
+  if (attaching || !S.running || S.running === "pending") return;
+  attaching = true;
+  const msg = S.messages[S.messages.length - 1];
+  let finished = false, failures = 0;
+  while (S.running && !finished) {
+    try {
+      const r = await fetch(`/api/run?id=${encodeURIComponent(S.running)}&from=${S.cursor || 0}`, { headers: { "X-Token": TOKEN } });
+      if (r.status === 404) { finishRun("A execução não existe mais (o servidor foi reiniciado?). Envie a mensagem de novo."); return; }
+      if (!r.ok) throw new Error(r.statusText);
+      failures = 0;
+      const reader = r.body.getReader(), dec = new TextDecoder();
+      let buf = "";
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let nl;
+        while ((nl = buf.indexOf("\n")) >= 0) {
+          const line = buf.slice(0, nl); buf = buf.slice(nl + 1);
+          if (!line.trim()) continue;
+          const { i, ev } = JSON.parse(line);
+          if (i < 0 || i < (S.cursor || 0)) continue;
+          S.cursor = i + 1;
+          handleEvent(msg, ev);
+          if (ev.t === "done") finished = true;
+        }
+      }
+    } catch (_) { failures++; }
+    if (!finished && S.running) {
+      if (failures > 20) { finishRun("Perdi a conexão com o servidor local. Ele ainda está rodando?"); return; }
+      await new Promise((res) => setTimeout(res, document.hidden ? 3000 : 800));
+    }
+  }
+  attaching = false;
+  if (finished) finishRun();
+}
+function finishRun(error) {
+  const msg = S.messages[S.messages.length - 1];
+  if (S.pendingRec && msg && msg.role === "assistant" && msg.text && !error) {
+    const id = S.pendingRec;
+    api("/api/comparisons", { op: "set_rec", id, text: stripNextLine(msg.text) })
+      .then(() => refreshState()).then(() => { if (S.activeTab === CMP_PREFIX + id) renderDocs(); }).catch(() => {});
+  }
+  S.pendingRec = null;
+  const htmls = msg && msg.written ? [...new Set(msg.written)].filter((p) => /^outputs\/.+\.html$/.test(p)) : [];
+  if (S.pendingPdf && !htmls.includes(S.pendingPdf) && msg && !error) htmls.push(S.pendingPdf);
+  S.pendingPdf = null;
+  htmls.forEach((h) => {
+    msg.pdfStatus = "⏳ gerando o PDF…";
+    api("/api/pdf", { path: h }).then((r) => { msg.pdf = r.pdf; msg.pdfStatus = null; })
+      .catch((e) => { msg.pdfStatus = "⚠️ PDF: " + e.message; })
+      .finally(() => { save(); renderLog(); refreshState(); });
+  });
+  if (msg && msg.role === "assistant") { msg.streaming = false; if (error) msg.error = error; }
+  attaching = false; S.cursor = 0;
+  setRunning(false); save(); renderLog(); scrollBottom();
+  // Open what the agent just saved, and refresh any open tab it changed.
+  const written = msg && msg.written ? [...new Set(msg.written)] : [];
+  written.forEach((p) => delete S.fileCache[p]);
+  const toOpen = written.filter((p) => /\.(md|json)$/.test(p) && !/context\.json$|candidate-profile\.json$|\/companies\//.test(p)).pop();
+  if (toOpen) openFile(toOpen); else if (written.includes(S.activeTab)) renderDocs();
+  refreshState();
+}
+function handleEvent(msg, ev) {
+  switch (ev.t) {
+    case "init": if (ev.session_id) { S.sessionId = ev.session_id; updateMeta(); } msg.phase = "init"; renderLastSoon(); break;
+    case "turn": if (msg.text && !msg.text.endsWith("\n\n")) msg.text += "\n\n"; msg.phase = "thinking"; renderLastSoon(); break;
+    case "thinking": msg.phase = "thinking"; renderLastSoon(); break;
+    case "tool_done": msg.phase = "thinking"; renderLastSoon(); break;
+    case "text": msg.text += ev.d; msg.phase = "writing"; renderLastSoon(); break;
+    case "tools":
+      if (!ev.sub) msg.phase = "tool";
+      if (!ev.sub || ev.tools.some((t) => t.name === "WebSearch")) { msg.tools.push(...ev.tools); }
+      ev.tools.forEach((t) => {
+        if ((t.name === "Write" || t.name === "Edit") && /^(outputs|profile)\//.test(t.detail || "")) (msg.written = msg.written || []).push(t.detail);
+      });
+      renderLastSoon(); break;
+    case "done": {
+      if (ev.session_id) S.sessionId = ev.session_id;
+      S.totalTokens = (S.totalTokens || 0) + (ev.tokens_in || 0) + (ev.tokens_out || 0);
+      S.ctxPerStep = Math.round((ev.tokens_in || 0) / Math.max(1, ev.turns || 1));
+      const dur = fmtElapsed(msg.startedAt);
+      msg.meta = { short: `${dur} · ${fmtTokens((ev.tokens_in || 0) + (ev.tokens_out || 0))} tokens`,
+        full: `${fmtTokens(ev.tokens_in)} de entrada (a maior parte do cache) · ${fmtTokens(ev.tokens_out)} de saída · ${ev.turns || "?"} passos` };
+      if (ev.denied && ev.denied.length) msg.denied = [...new Set(ev.denied)];
+      if (ev.is_error && ev.error) msg.error = ev.error;
+      break;
+    }
+    case "error": msg.error = ev.msg; break;
+  }
+}
+function setRunning(on) {
+  if (!on) S.running = null;
+  else if (!S.running) S.running = "pending";
+  $("#newChat").disabled = on;
+  $("#sendBtn").hidden = on; $("#stopBtn").hidden = !on;
+  $("#input").disabled = on;
+}
+$("#stopBtn").onclick = async () => { if (S.running && S.running !== "pending") await api("/api/stop", { run_id: S.running }).catch(() => {}); };
+$("#sendBtn").onclick = () => { const v = $("#input").value; $("#input").value = ""; autoGrow(); send(v); };
+$("#input").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("#sendBtn").click(); }
+});
+function autoGrow() { const t = $("#input"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 200) + "px"; }
+$("#input").addEventListener("input", autoGrow);
+$("#newChat").onclick = () => {
+  if (S.running) return;
+  if (S.messages.length && !confirm("Começar uma conversa nova? Os documentos das vagas continuam salvos.")) return;
+  S.sessionId = null; S.messages = []; S.totalTokens = 0; S.ctxPerStep = 0; save(); renderLog();
+};
+
+/* attach file */
+$("#attachBtn").onclick = () => $("#attachInput").click();
+$("#attachInput").onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try {
+    const p = await upload(f);
+    const t = $("#input"); t.value = (t.value ? t.value + " " : "") + p; t.focus(); autoGrow();
+  } catch (err) { alert("Falha no envio: " + err.message); }
+};
+
+/* ---------------- layout: resize / hide / maximize chat ---------------- */
+const app = $("#app");
+function applyLayout() {
+  const max = Math.max(320, window.innerWidth - 250 - 260);
+  L.chatW = Math.min(Math.max(L.chatW || 440, 300), max);
+  document.documentElement.style.setProperty("--chat-w", L.chatW + "px");
+  app.classList.toggle("chat-hidden", !!L.chatHidden);
+  app.classList.toggle("chat-max", !!L.chatMax && !L.chatHidden);
+  $("#chatMax").textContent = L.chatMax ? "⤡" : "⤢";
+  $("#chatMax").title = L.chatMax ? "Restaurar o tamanho do chat" : "Expandir o chat";
+  $("#chatToggle").classList.toggle("primary", !L.chatHidden);
+}
+function showChat() {
+  if (window.matchMedia("(max-width: 900px)").matches) return setMobileView("chat");
+  if (L.chatHidden) { L.chatHidden = false; saveLayout(); applyLayout(); }
+}
+$("#chatToggle").onclick = () => { L.chatHidden = !L.chatHidden; if (L.chatHidden) L.chatMax = false; saveLayout(); applyLayout(); };
+$("#chatHide").onclick = () => { L.chatHidden = true; L.chatMax = false; saveLayout(); applyLayout(); };
+$("#chatMax").onclick = () => { L.chatMax = !L.chatMax; saveLayout(); applyLayout(); };
+(() => {
+  const r = $("#resizer");
+  let startX = 0, startW = 0;
+  const move = (e) => {
+    L.chatW = startW + (startX - e.clientX);
+    if (L.chatMax) L.chatMax = false;
+    applyLayout();
+  };
+  const up = () => {
+    r.classList.remove("drag"); document.body.style.userSelect = ""; document.body.style.cursor = "";
+    window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up);
+    saveLayout();
+  };
+  r.addEventListener("pointerdown", (e) => {
+    if (L.chatMax) return;
+    startX = e.clientX; startW = L.chatW; r.classList.add("drag");
+    document.body.style.userSelect = "none"; document.body.style.cursor = "col-resize";
+    window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
+  });
+  r.addEventListener("dblclick", () => { L.chatW = 440; L.chatMax = false; saveLayout(); applyLayout(); });
+})();
+window.addEventListener("resize", applyLayout);
+/* narrow screens */
+function setMobileView(v) { app.classList.toggle("m-chat", v === "chat"); }
+$("#viewDocs").onclick = () => setMobileView("docs");
+$("#viewChat").onclick = () => setMobileView("chat");
+$("#menuBtn").onclick = () => $("#sidebar").classList.toggle("open");
+
+/* ---------------- modals ---------------- */
+function openModal(sel) { $(sel).classList.add("open"); }
+$("#newJobBtn").onclick = () => openNewJob();
+document.querySelectorAll(".modal-bg").forEach((m) => {
+  m.addEventListener("click", (e) => { if (e.target === m || e.target.hasAttribute("data-close")) m.classList.remove("open"); });
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  if (document.querySelector(".tab-menu")) return closeTabMenu();
+  const modal = document.querySelector(".modal-bg.open");
+  if (modal) modal.classList.remove("open");
+  else $("#sidebar").classList.remove("open");
+});
+let jdTab = "text";
+$("#jdTabs").addEventListener("click", (e) => {
+  const t = e.target.dataset.tab; if (!t) return;
+  jdTab = t;
+  [...$("#jdTabs").children].forEach((b) => b.classList.toggle("on", b.dataset.tab === t));
+  $("#jdText").hidden = t !== "text"; $("#jdFile").hidden = t !== "file"; $("#jdUrl").hidden = t !== "url";
+});
+function openNewJob() {
+  const st = S.state || {};
+  const sel = $("#cvChoice"); sel.innerHTML = "";
+  if (st.cv_cached) {
+    const who = st.candidate_name ? `CV de ${esc(shortName(st.candidate_name))}` : "CV do meu perfil";
+    sel.insertAdjacentHTML("beforeend", `<option value="profile">${who}</option>`);
+  }
+  sel.insertAdjacentHTML("beforeend", `<option value="upload">${st.cv_cached ? "Enviar outro CV…" : "Enviar o CV…"}</option>`);
+  $("#cvFile").hidden = sel.value !== "upload";
+  openModal("#jobModal");
+}
+$("#cvChoice").onchange = () => { $("#cvFile").hidden = $("#cvChoice").value !== "upload"; };
+$("#jobGo").onclick = async () => {
+  const btn = $("#jobGo"); btn.disabled = true;
+  try {
+    let cv = $("#cvChoice").value;
+    if (cv === "upload") {
+      const f = $("#cvFile").files[0]; if (!f) throw new Error("Escolha o arquivo do CV.");
+      cv = await upload(f);
+    }
+    let jd;
+    if (jdTab === "text") {
+      const t = $("#jdText").value.trim(); if (t.length < 80) throw new Error("Cole o texto completo da vaga.");
+      jd = await uploadText(t, "vaga-" + new Date().toISOString().slice(0, 10) + ".txt");
+    } else if (jdTab === "file") {
+      const f = $("#jdFile").files[0]; if (!f) throw new Error("Escolha o arquivo da vaga."); jd = await upload(f);
+    } else {
+      jd = $("#jdUrl").value.trim(); if (!/^https?:\/\//.test(jd)) throw new Error("Informe um link válido.");
+    }
+    const mode = $("#jobMode").value;
+    const modeTxt = mode === "quick" ? " Modo rápido (--quick)." : mode === "all" ? " Prepare tudo em sequência (--all)." : "";
+    const cvTxt = cv === "profile" ? "o CV do meu perfil (profile/cv.md)" : cv;
+    $("#jobModal").classList.remove("open");
+    $("#jdText").value = ""; $("#jdUrl").value = ""; $("#jdFile").value = ""; $("#cvFile").value = "";
+    S.selectedJob = null; renderSidebar();
+    send(`Nova vaga. CV: ${cvTxt}. Descrição da vaga: ${jd}.${modeTxt}`);
+  } catch (e) { alert(e.message); }
+  finally { btn.disabled = false; }
+};
+$("#profileGo").onclick = async () => {
+  const f = $("#profileCv").files[0]; if (!f) return alert("Escolha o arquivo do CV.");
+  const btn = $("#profileGo"); btn.disabled = true;
+  try {
+    const p = await upload(f);
+    $("#profileModal").classList.remove("open"); $("#profileCv").value = "";
+    send(`Etapa 0: crie meu perfil a partir do CV ${p}.`);
+  } catch (e) { alert(e.message); } finally { btn.disabled = false; }
+};
+
+/* ---------------- boot ---------------- */
+load();
+applyLayout();
+const lastMsg = S.messages[S.messages.length - 1];
+if (S.resumeRun && lastMsg && lastMsg.role === "assistant") {
+  Object.assign(lastMsg, { text: "", tools: [], written: [], streaming: true, error: null, meta: null, denied: null,
+    phase: "starting", startedAt: lastMsg.startedAt || Date.now() });
+  S.running = S.resumeRun; S.cursor = 0; setRunning(true);
+}
+S.messages.forEach((m) => {
+  if (m.role === "assistant" && m.streaming && !(S.running && m === lastMsg)) {
+    m.streaming = false;
+    if (!m.text) m.error = m.error || "Resposta interrompida. Envie a mensagem de novo.";
+  }
+});
+renderLog(); scrollBottom();
+renderDocs();
+refreshState();
+if (S.running) attach();
+$("#model").onchange = save;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { save(); return; }
+  if (S.running) { attach(); renderLog(); return; }
+  refreshState();
+  if (S.activeTab !== "home") reloadActiveDoc();  // picks up edits made elsewhere (e.g. the terminal)
+});
+</script>
+</body>
+</html>

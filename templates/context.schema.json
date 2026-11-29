@@ -31,10 +31,19 @@
         "interview": {
           "type": "string",
           "examples": [
-            "en"
+            "en",
+            "pt-BR"
           ]
         }
       }
+    },
+    "market": {
+      "type": "string",
+      "enum": [
+        "international",
+        "BR"
+      ],
+      "description": "international = vaga gringa (padrão, entrevista em inglês); BR = modo vaga nacional (entrevista em português, salário em R$, CLT/PJ)."
     },
     "inputs": {
       "type": "object",
@@ -369,6 +378,47 @@
               "score": {
                 "type": "number"
               }
+            }
+          }
+        },
+        "salary_suggestion": {
+          "type": "object",
+          "description": "Faixa de pretensão sugerida na fase 4.1 (lida pela comparação de vagas e pela etapa 8).",
+          "properties": {
+            "min": {
+              "type": "number"
+            },
+            "max": {
+              "type": "number"
+            },
+            "currency": {
+              "type": "string",
+              "examples": [
+                "USD",
+                "BRL",
+                "EUR"
+              ]
+            },
+            "period": {
+              "type": "string",
+              "enum": [
+                "hour",
+                "month",
+                "year"
+              ]
+            },
+            "contract": {
+              "type": "string",
+              "examples": [
+                "contractor",
+                "CLT",
+                "PJ",
+                "EOR"
+              ]
+            },
+            "researched_at": {
+              "type": "string",
+              "format": "date"
             }
           }
         }

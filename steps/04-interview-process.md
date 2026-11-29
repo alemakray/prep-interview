@@ -1,5 +1,8 @@
 # Etapa 4: Processo seletivo (simulação por fases)
 
+> **Vaga nacional:** se `context.json` tiver `market: "BR"`, aplique as
+> mudanças desta etapa na tabela "Modo vaga nacional" do `AGENT.md`.
+
 ## Objetivo
 
 Preparar o candidato para cada fase do processo, supondo que a candidatura
@@ -53,7 +56,10 @@ opção 1, mas a candidatura real pode indicar outra).
 
 - **Registro para as próximas etapas:** ao fim de cada fase, salve em
   `context.json` → `interview_prep.<fase>` só os **títulos** das perguntas, e
-  em `interview_prep.tricks_asked` as tricks usadas. A etapa 7 e as próximas
+  em `interview_prep.tricks_asked` as tricks usadas. Na fase 4.1, salve também a
+  faixa sugerida em `interview_prep.salary_suggestion` (`min`, `max`,
+  `currency`, `period`, `contract`, `researched_at`); a comparação de vagas e a
+  etapa 8 leem daí. A etapa 7 e as próximas
   execuções leem daí, sem abrir os arquivos `.md`.
 
 ## 4.1 Recrutador(a)
@@ -61,8 +67,40 @@ opção 1, mas a candidatura real pode indicar outra).
 Objetivo da fase: triagem de fit, comunicação, inglês, logística e salário.
 Faça de 8 a 10 perguntas, sempre incluindo:
 - "Tell me about yourself" (60–90 s)
-- motivo da mudança; sinais de atenção do `context.json` (vínculos curtos,
-  ex-funcionário, gaps)
+- **Motivação para sair: "What's making you leave <empresa atual>?"**
+  (variações: "Why are you leaving your current job?", "What made you start
+  looking?"). A recrutadora quer entender **o que disparou a ação de sair**:
+  o gatilho real, se ele é coerente e se esta vaga resolve esse gatilho ou se
+  o candidato vai sair de novo pelo mesmo motivo. Não use a versão genérica
+  "Why are you looking for a new opportunity?", que convida a falar só do que
+  atrai e esconde a motivação.
+  1. **Base real:** use `exit_reasons` do perfil para o emprego atual. Se não
+     existir, pergunte ao candidato em 1 linha: *"o que te fez decidir sair
+     agora?"* (o motivo de verdade, como ele quer contar) e salve no perfil.
+     Se ele estiver sem emprego, a pergunta vira "What made you leave
+     <última empresa>?" e "What have you been doing since?".
+  2. **Estrutura da resposta:** **gatilho → o que busca → por que esta vaga.**
+     - **Gatilho (obrigatório, 1 a 2 frases):** diga claramente o que motiva a
+       saída, de forma concreta e profissional. Ex.: o escopo parou de crescer,
+       a empresa mudou de direção, o projeto acabou, reestruturação, quer
+       trabalhar com produto/mercado internacional, quer voltar a fazer X.
+       Sem gatilho, a resposta soa evasiva.
+     - **O que busca (1 frase):** o oposto do gatilho, em termos positivos.
+     - **Ponte (1 frase):** 1 ou 2 pontos concretos da JD que atendem a isso.
+  3. **Nunca:** falar mal do empregador, do gestor ou da equipe; salário como
+     motivo principal; parecer que está fugindo; gatilho que a nova vaga
+     também tem (ex.: "muito on-call" para uma vaga de SRE com plantão). Se o
+     motivo real for sensível (layoff, conflito, salário, burnout), dê uma
+     versão honesta e neutra: layoff e reestruturação se dizem com
+     naturalidade em 1 frase; conflito e burnout viram o que falta, sem culpar
+     ninguém ("I want a team with clearer ownership…").
+  4. **Resposta modelo** no idioma da entrevista, 20 a 40 segundos, abrindo pelo
+     gatilho (ex.: "The main reason is that…"), não por elogio genérico.
+  5. **Fora do bloco**, no idioma do candidato: 1 linha sobre o que evitar
+     *neste caso* (ex.: "não mencione o atraso de salário; o gatilho é o escopo
+     que parou de crescer") e se o gatilho combina com esta vaga.
+- sinais de atenção do `context.json` (vínculos curtos, ex-funcionário, gaps),
+  cada um com resposta curta e honesta
 - **pretensão salarial com valor sugerido, baseado em pesquisa:**
   1. **Pesquise** (na mesma rodada de buscas da fase, pelo modelo menor):
      - **salário na empresa:** Glassdoor, Levels.fyi, Payscale, Indeed, relatos

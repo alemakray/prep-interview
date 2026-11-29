@@ -1,5 +1,8 @@
 # Etapa 8: Oferta e negociação
 
+> **Vaga nacional:** se `context.json` tiver `market: "BR"`, aplique as
+> mudanças desta etapa na tabela "Modo vaga nacional" do `AGENT.md`.
+
 ## Objetivo
 
 Ajudar o candidato a definir uma faixa salarial com base, comparar modelos de

@@ -1,5 +1,8 @@
 # Etapa 2: Sugestões de atualização do CV
 
+> **Vaga nacional:** se `context.json` tiver `market: "BR"`, aplique as
+> mudanças desta etapa na tabela "Modo vaga nacional" do `AGENT.md`.
+
 ## Objetivo
 
 Sugerir ajustes no CV para a vaga analisada na etapa 1, usando projetos e casos
@@ -118,6 +121,8 @@ pedir a qualquer momento.
   (nome, telefone, e-mail, LinkedIn) vem do arquivo original, lido só nesse
   momento e nunca salvo em cache.
 - Pergunte quais sugestões aplicar (todas, algumas pelo número, ou nenhuma).
+  Se `context.json` já tiver `cv_update.accepted` (escolhidas na interface), aplique
+  exatamente essas, sem perguntar de novo.
 - Aplique só as sugestões aceitas. Mantenha a ordem das seções e o estilo
   visual do original sempre que possível.
 - Formato amigável para ATS: uma coluna, texto selecionável, fontes padrão,

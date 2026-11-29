@@ -1,5 +1,8 @@
 # Etapa 7: Simulação de entrevista ao vivo (mock)
 
+> **Vaga nacional:** se `context.json` tiver `market: "BR"`, aplique as
+> mudanças desta etapa na tabela "Modo vaga nacional" do `AGENT.md`.
+
 ## Objetivo
 
 Treinar de verdade. O agent faz o papel do entrevistador, uma pergunta por

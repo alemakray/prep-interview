@@ -62,6 +62,12 @@ Está correto? Posso seguir com a análise?
 
 ### 1.4 Estruturar a vaga (JD)
 
+**Antes de tudo, defina o mercado e o idioma da entrevista:** se a JD está em
+português e a vaga é no Brasil, ative o **modo vaga nacional** (ver
+`AGENT.md`): `market: "BR"`, `language.interview: "pt-BR"`. Caso contrário,
+`market: "international"` e `language.interview` = idioma da JD (normalmente
+`en`). As etapas seguintes leem esses dois campos.
+
 Extraia:
 - Título, empresa, localização, modelo (remoto/híbrido/presencial), fuso
   exigido, restrições de país/visto

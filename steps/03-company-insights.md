@@ -1,5 +1,8 @@
 # Etapa 3: Insights da empresa
 
+> **Vaga nacional:** se `context.json` tiver `market: "BR"`, aplique as
+> mudanças desta etapa na tabela "Modo vaga nacional" do `AGENT.md`.
+
 ## Objetivo
 
 Levantar o que o candidato precisa saber sobre a empresa: o que ela faz,

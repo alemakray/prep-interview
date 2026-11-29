@@ -12,6 +12,10 @@ prepara você para cada fase do processo seletivo, simula a entrevista em inglê
 [![Idioma](https://img.shields.io/badge/idioma-PT--BR%20%2B%20EN-2EA44F)](#-princípios)
 [![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
 
+<img src="docs/media/tour.gif" alt="Interface do prep-interview: vagas, documentos em abas, comparação e chat com o agent" width="880">
+
+<sub>Interface web local (opcional). Dados fictícios.</sub>
+
 </div>
 
 ---
@@ -22,7 +26,7 @@ prepara você para cada fase do processo seletivo, simula a entrevista em inglê
 |---|---|---|
 | 👤 | **0. Perfil** | Um questionário único que monta seu perfil e um banco de 6 a 8 histórias STAR reais, salvos na sua máquina. Cada vaga depois só pergunta o que for novo |
 | 📊 | **1. Análise de fit** | Nota de 0 a 100, requisito por requisito com evidência do seu CV, gaps e uma recomendação honesta: vale ou não se candidatar |
-| 📝 | **2. Sugestões de CV** | Antes / Depois / Por quê, mantendo seu nível e sua voz. Nada é alterado sem você pedir |
+| 📝 | **2. Sugestões de CV** | Antes / Depois / Por quê, mantendo seu nível e sua voz. Você aceita ou recusa cada uma, e o PDF sai só com as aceitas |
 | 🏢 | **3. Empresa** | Ramo, tamanho, receita, clientes, notícias, reputação, artigos de funcionários e a resposta para *"What do you know about us?"* |
 | 🎤 | **4. Processo seletivo** | Recrutador (com faixa salarial pesquisada), entrevista técnica (com *trick questions* e live test) e gerente (soft skills, com suas histórias STAR adaptadas para a vaga) |
 | 📚 | **5. Plano de estudo** | Os gaps viram um cronograma com mini-projetos até a data da entrevista |
@@ -123,6 +127,57 @@ O agent:
 A vaga pode ser um link (Greenhouse, Lever, Workday, Ashby, site da empresa), PDF, DOC ou texto colado.
 Alguns sites, como o LinkedIn, bloqueiam leitura automática: nesse caso, cole o texto.
 
+## 🖥️ Interface web (beta)
+
+Prefere uma tela a um terminal? Há uma interface local que conversa com o mesmo agent:
+
+```bash
+cd prep-interview
+python3 ui/server.py          # abre http://127.0.0.1:8765 no navegador
+```
+
+- **Requisitos:** Python 3.9+ e o Claude Code instalado e logado (`claude`). Nenhuma dependência extra.
+- **Layout no estilo VS Code:** índice à esquerda (perfil, vagas em árvore, comparações), documentos em
+  abas no centro e chat redimensionável à direita (arraste a borda; ⤢ expande, ✕ oculta).
+- **Vagas:** agrupadas por empresa, com nota de fit, status, próxima entrevista e 🇧🇷 nas vagas nacionais.
+  Clique para ver as etapas que já rodaram; 🗑 move a vaga para a lixeira (`outputs/.trash/`).
+- **Documentos:** Markdown e JSON formatados (o Perfil tem tela própria, com ferramentas por área e filtro),
+  links clicáveis, checklists com caixas de marcar gravadas no próprio arquivo e campos `[fill in]`
+  clicáveis: você escreve do seu jeito e o Claude aperfeiçoa o texto (≈2k tokens por campo).
+- **Sugestões de CV interativas:** cada sugestão vira um cartão com Antes / Depois / Por quê e os botões
+  ✓ Aceitar e ✗ Recusar (ou "Aceitar todas"). As escolhas ficam salvas na vaga, e **"📄 Gerar CV em PDF"**
+  faz o agent aplicar só as aceitas; a própria interface converte o resultado em PDF com o Chrome ou o Edge
+  que você já tem (inclusive o do Windows, no WSL) e mostra o link para baixar.
+- **Comparar vagas:** escolha até 3, a tabela sai dos dados salvos sem gastar tokens; a recomendação do
+  agent fica salva na comparação.
+- **🎭 Simulação em aba própria:** uma pergunta por vez, barra de progresso, cronômetro, resposta por voz
+  (🎤 no Chrome/Edge), perguntas lidas em voz alta (🔊) e feedback no final. Roda numa sessão separada do chat.
+- **Chat:** status do que o agent está fazendo, opções de "Próximo" como botões, atalhos por etapa e aviso
+  quando a conversa fica longa. Sobrevive a trocar de aba ou recarregar a página.
+<details>
+<summary><b>🎭 Ver a simulação de entrevista</b></summary>
+<br>
+<img src="docs/media/mock.gif" alt="Simulação de entrevista técnica com feedback no final" width="880">
+</details>
+
+<details>
+<summary><b>✏️ Ver o preenchimento de campos com o Claude e o checklist</b></summary>
+<br>
+<img src="docs/media/fill.gif" alt="Campo [fill in] preenchido e aperfeiçoado pelo Claude; checklist pré-entrevista" width="880">
+</details>
+
+- **Atalhos:** `Alt+←/→` navega nas abas, `Alt+1…9` vai direto, `Alt+W` fecha, `Alt+Shift+W` fecha todas.
+- **Como funciona:** cada mensagem roda o Claude Code em modo não interativo (`claude -p`) na pasta
+  do projeto, com o seu login, carregando só as ferramentas que o agent usa (sem MCP e sem lista de
+  skills: ~40% menos tokens por passo). Usa o mesmo plano do terminal, sem chave de API.
+- **Segurança:** o servidor só escuta em `127.0.0.1`, exige um token gerado a cada execução e o
+  Claude só pode escrever em `inputs/`, `outputs/` e `profile/`. Ações fora disso aparecem como
+  bloqueadas na conversa.
+- **Economia:** comece uma conversa nova quando a interface avisar; o estado das vagas fica nos arquivos.
+  Depois de atualizar o projeto, reinicie o servidor (a interface avisa se estiver desatualizado).
+
+Opções: `--port 9000` e `--no-browser`.
+
 ## 🧠 Princípios
 
 - **Zero invenção.** Nada de experiência, métrica ou cargo que não esteja no seu CV ou que você não tenha
@@ -133,6 +188,9 @@ Alguns sites, como o LinkedIn, bloqueiam leitura automática: nesse caso, cole o
   O resumo é ajustado de forma discreta, sem parecer feito para a vaga.
 - **Inglês onde importa.** Toda pergunta e resposta de entrevista sai 100% em inglês; orientações e feedback
   ficam em português.
+- **Vaga no Brasil também.** O foco é vaga internacional, mas se a descrição estiver em português e a vaga
+  for no Brasil, o agent entra no **modo vaga nacional**: entrevista em português, salário em R$ (CLT × PJ),
+  fontes nacionais e inglês só se a vaga pedir.
 - **Memória entre vagas.** Tudo o que você responde é salvo no seu perfil e não é perguntado de novo.
 
 ## 💸 Modelo e custo
@@ -230,6 +288,8 @@ prep-interview/
 ├── templates/                   # formatos de saída e schemas JSON
 ├── .claude/skills/prep-interview/
 │   └── SKILL.md                 # o comando /prep-interview
+├── ui/                          # interface web local (server.py + index.html)
+├── docs/media/                  # GIFs do README (dados fictícios)
 ├── inputs/                      # 🔒 seus CVs e vagas
 ├── profile/                     # 🔒 seu perfil, histórias STAR e caches
 └── outputs/<empresa>-<id>/      # 🔒 resultados por vaga

@@ -35,8 +35,9 @@ descrição da vaga e no currículo dele.
    externos além do necessário para ler o próprio input. Não repita dados de
    contato (telefone, endereço, e-mail) nos relatórios.
 8. **Idioma.** Converse no idioma do candidato. **Todo bloco de pergunta e
-   resposta de entrevista fica 100% no idioma da entrevista** (normalmente
-   inglês): a pergunta, a resposta modelo, os pontos-chave em tópicos, a
+   resposta de entrevista fica 100% no idioma da entrevista** (`language.interview`
+   do `context.json`: inglês nas vagas internacionais; português no
+   **modo vaga nacional**, ver seção própria): a pergunta, a resposta modelo, os pontos-chave em tópicos, a
    ponte com a experiência (`Bridge:`), a explicação da trick question
    (`Why it's a trick:`), o roteiro de contraproposta e as versões melhoradas
    da simulação. Não misture idiomas dentro do bloco. Só ficam no idioma do
@@ -116,6 +117,35 @@ descrição da vaga e no currículo dele.
 | Completo (padrão) | "analise", "prepare" | segue o fluxo acima |
 | Rápido | "modo rápido", `--quick` | roda só a etapa 1 em versão curta: score, veredito, recomendação de candidatura e os 3 maiores gaps, em até ~10 linhas no chat. Não gera relatório; o `context.json` é salvo com `mode: "quick"`. Serve para triar várias vagas |
 | Comparar | "compare as vagas", `--compare` | lê os `context.json` de `outputs/*/` e monta uma tabela lado a lado (vaga, empresa, score, veredito, salário se houver, maiores gaps, riscos, etapa atual), com recomendação de prioridade em uma frase. Salva em `outputs/comparison.md` |
+
+## Modo vaga nacional (Brasil)
+
+O foco do agent são vagas internacionais. Como funcionalidade extra, ele
+também prepara para vagas **no Brasil, em português**.
+
+**Quando ativa (etapa 1, ao estruturar a JD):** a JD está **escrita em
+português** **e** a vaga é de empresa brasileira ou contrata no Brasil (CNPJ,
+cidade no Brasil, CLT/PJ, salário em R$, benefícios como VR/VA, plano de
+saúde, PLR). Grave em `context.json`: `market: "BR"` e
+`language.interview: "pt-BR"`. Diga no resumo da etapa 1, em 1 linha:
+"Vaga nacional: a preparação será em português."
+
+**Não ativa:** JD em inglês, mesmo de empresa brasileira (o processo
+provavelmente é em inglês; siga o fluxo normal), ou JD em português de
+empresa estrangeira contratando para fora. Na dúvida, pergunte em 1 linha.
+O candidato pode trocar a qualquer momento ("prepare em inglês").
+
+**O que muda em cada etapa:**
+
+| Etapa | No modo nacional |
+|---|---|
+| 1. Análise | O critério "contexto" do score avalia modelo de trabalho, cidade e regime (CLT/PJ), e inglês **só se a JD exigir** |
+| 2. CV | Recrutadores brasileiros esperam CV em português quando a JD é em português. Se o CV for em inglês, sugira (não imponha) uma versão em PT; as sugestões ficam no idioma do CV que ele vai enviar |
+| 3. Empresa | Fontes nacionais além das gerais: Glassdoor Brasil, LinkedIn, imprensa (Valor, Exame, Estadão, Folha, StartSe, Brazil Journal), relatórios de RI se for listada na B3, Reclame Aqui só para empresas de consumo. Respostas em português |
+| 4. Processo | Todos os blocos em português. Recrutador: pretensão salarial **em R$/mês**, separando CLT (salário + benefícios, 13º, férias, FGTS, PLR) e PJ (valor bruto, sem benefícios); fontes: Glassdoor BR, Levels.fyi, guias salariais de consultorias de RH (Robert Half, Michael Page, Hays), relatos no LinkedIn e Reddit (r/brdev). Pergunte sobre testes comuns em processos nacionais (Gupy, testes de perfil, case técnico para casa). **Inglês:** se a JD pedir inglês, inclua 2 ou 3 perguntas em inglês sinalizadas como "trecho em inglês" |
+| 6. Dicas | Troque o aquecimento em inglês por aquecimento de voz em português; mantenha o de inglês só se houver trecho em inglês. E-mail de agradecimento em português |
+| 7. Simulação | Em português. A linha "Inglês" do feedback vira "Comunicação" (clareza, objetividade, vícios de linguagem); se a JD pedir inglês, faça 1 ou 2 perguntas em inglês e avalie o inglês nelas |
+| 8. Proposta | Comparação CLT × PJ com custo total (impostos do PJ, benefícios perdidos, 13º, férias, FGTS). Roteiro de contraproposta em português |
 
 ## Navegação entre etapas
 

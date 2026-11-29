@@ -1,5 +1,8 @@
 # Etapa 6: Dicas pré-entrevista
 
+> **Vaga nacional:** se `context.json` tiver `market: "BR"`, aplique as
+> mudanças desta etapa na tabela "Modo vaga nacional" do `AGENT.md`.
+
 ## Objetivo
 
 Deixar o candidato descansado, tranquilo e sem imprevistos no dia da
