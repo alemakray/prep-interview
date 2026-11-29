@@ -137,8 +137,6 @@ python3 ui/server.py          # abre http://127.0.0.1:8765 no navegador
 ```
 
 - **Requisitos:** Python 3.9+ e o Claude Code instalado e logado (`claude`). Nenhuma dependência extra.
-- **Layout no estilo VS Code:** índice à esquerda (perfil, vagas em árvore, comparações), documentos em
-  abas no centro e chat redimensionável à direita (arraste a borda; ⤢ expande, ✕ oculta).
 - **Vagas:** agrupadas por empresa, com nota de fit, status, próxima entrevista e 🇧🇷 nas vagas nacionais.
   Clique para ver as etapas que já rodaram; 🗑 move a vaga para a lixeira (`outputs/.trash/`).
 - **Documentos:** Markdown e JSON formatados (o Perfil tem tela própria, com ferramentas por área e filtro),
