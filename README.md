@@ -136,8 +136,40 @@ cd prep-interview
 python3 ui/server.py          # abre http://127.0.0.1:8765 no navegador
 ```
 
-- **Requisitos:** Python 3.9+ e o Claude Code instalado e logado (`claude`). Nenhuma dependência extra.
-- **Vagas:** agrupadas por empresa, com nota de fit, status, próxima entrevista e 🇧🇷 nas vagas nacionais.
+- **Requisitos:** Python 3.9+, o Claude Code instalado e logado e, para gerar PDFs, um Chrome ou Edge.
+  Nenhuma dependência extra.
+
+<details>
+<summary><b>🔑 Preciso fazer login na interface? Como funciona?</b></summary>
+
+Não. A interface usa o **login do Claude Code** que já está na sua máquina:
+
+```text
+Navegador (127.0.0.1:8765) → ui/server.py → claude -p "<sua mensagem>" → Claude
+                                   ↑ usa o login salvo do Claude Code
+```
+
+1. **Uma vez só:** rode `claude` no terminal e faça login (plano Pro ou Max), ou defina
+   `ANTHROPIC_API_KEY` para usar uma chave de API.
+2. **Abra a interface** com `python3 ui/server.py`. Não há tela de login: ela só responde no seu computador
+   (`127.0.0.1`) e com um token gerado a cada execução.
+3. **Cada mensagem** vira uma chamada `claude -p` com o seu login e consome o mesmo limite do plano que você
+   usa no terminal.
+
+| Funciona sem o Claude | Precisa do Claude |
+|---|---|
+| Ver vagas, perfil e documentos | Chat com o agent (análises e etapas) |
+| Comparar vagas (tabela) | Recomendação da comparação |
+| Marcar checklists | Simulação de entrevista |
+| Aceitar/recusar sugestões de CV | Aperfeiçoar campos `[fill in]` |
+| Excluir vagas, navegar nas abas | Gerar o CV editado (o PDF é feito pelo seu navegador) |
+
+Se o Claude Code não estiver instalado, a tela inicial avisa. Se não estiver logado, o chat mostra o erro
+de autenticação: faça login no terminal e tente de novo, sem reiniciar a interface.
+
+</details>
+
+- **Vagas:** agrupadas por empresa, com nota de fit, status, próxima entrevista e a etiqueta BR · PT nas vagas nacionais.
   Clique para ver as etapas que já rodaram; 🗑 move a vaga para a lixeira (`outputs/.trash/`).
 - **Documentos:** Markdown e JSON formatados (o Perfil tem tela própria, com ferramentas por área e filtro),
   links clicáveis, checklists com caixas de marcar gravadas no próprio arquivo e campos `[fill in]`
