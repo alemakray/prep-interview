@@ -156,6 +156,12 @@ Navegador (127.0.0.1:8765) → ui/server.py → claude -p "<sua mensagem>" → C
 3. **Cada mensagem** vira uma chamada `claude -p` com o seu login e consome o mesmo limite do plano que você
    usa no terminal.
 
+**O que o agent pode fazer pela interface:** ler arquivos só dentro desta pasta, pesquisar na web e escrever
+só em `inputs/`, `outputs/` e `profile/`. Ele não roda conversores: o servidor extrai o texto do PDF ou DOCX
+que você envia e gera os PDFs. As suas configurações globais do Claude Code (`~/.claude/settings.json`:
+permissões, hooks) não são carregadas. Se o seu login depende delas (por exemplo, `env` ou `apiKeyHelper`),
+abra com `PREP_UI_USER_SETTINGS=1 python3 ui/server.py`.
+
 | Funciona sem o Claude | Precisa do Claude |
 |---|---|
 | Ver vagas, perfil e documentos | Chat com o agent (análises e etapas) |

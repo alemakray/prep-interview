@@ -11,8 +11,10 @@ Claude Code login. No third-party dependencies.
 Security: binds to localhost only; every /api call needs the per-run token that is
 embedded in the page, and the Host header must be localhost (blocks other sites and
 DNS rebinding from driving Claude). Claude runs with --permission-mode dontAsk and an
-explicit tool allowlist: it can read, search the web and write only inside inputs/,
-outputs/ and profile/ of this repo.
+explicit tool allowlist: it can read only inside this repo, search the web, and write
+only inside inputs/, outputs/ and profile/. It runs no file converters: the server
+extracts the text of uploaded PDFs/DOCX and prints the PDFs itself. The user's global
+Claude Code settings (permissions, hooks) are not loaded unless PREP_UI_USER_SETTINGS=1.
 """
 
 import argparse
@@ -122,6 +124,11 @@ Regras extras da interface:
 - Mensagens que começam com `[Vaga: outputs/<pasta>]` referem-se a essa vaga: leia o
   `context.json` dela.
 - Arquivos enviados pela interface ficam em `inputs/`. Use esses caminhos.
+- Para PDF e DOCX enviados, a interface já salva o texto extraído ao lado, em
+  `inputs/<arquivo>.txt` (ex.: `inputs/cv.pdf.txt`). Leia esse arquivo em vez de rodar
+  `pdftotext` ou `pandoc`, que não estão disponíveis aqui. Se ele não existir, leia o PDF
+  direto com Read; para DOCX, peça o arquivo em PDF ou o texto colado.
+- Você só pode ler arquivos dentro deste repositório.
 - Termine cada etapa com a linha de próximo passo no formato exato
   `Próximo: 1) … 2) … 3) parar aqui` — a interface transforma as opções em botões.
 - Nunca peça ao usuário para rodar comandos no terminal. Se uma ação não for permitida
@@ -142,13 +149,37 @@ AGENT_TOOLS = ["Read", "Write", "Edit", "Glob", "Grep", "WebSearch", "WebFetch",
 
 def allowed_tools():
     root = str(ROOT)
-    tools = ["Read", "Glob", "Grep", "WebSearch", "WebFetch", "Agent"]
+    # Reads (Read, Glob and Grep follow the Read rule) stay inside the repo: a prompt injected
+    # by a job or company page must not reach ~/.ssh, other projects, etc.
+    tools = [f"Read(/{root}/**)", "WebSearch", "WebFetch", "Agent"]
     for d in ("inputs", "outputs", "profile"):
         tools += [f"Edit(/{root}/{d}/**)", f"Write(/{root}/{d}/**)"]
-    for cmd in ("pdftotext", "pandoc", "libreoffice", "soffice", "wkhtmltopdf",
-                "chromium", "chromium-browser", "google-chrome", "ls", "mkdir", "date"):
+    # No converters here: `pandoc --lua-filter` runs code and `pdftotext in out` writes anywhere.
+    # The server does both jobs itself (extract_text and /api/pdf), with fixed arguments.
+    for cmd in ("ls", "mkdir", "date"):
         tools.append(f"Bash({cmd} *)")
     return tools
+
+
+def extract_text(src):
+    """Save the text of an uploaded PDF/DOCX next to it (inputs/<name>.txt), so the agent
+    needs no converter of its own. Best effort: returns the new path or None."""
+    out = src.with_name(src.name + ".txt")
+    suffix = src.suffix.lower()
+    if suffix == ".pdf" and shutil.which("pdftotext"):
+        cmd = ["pdftotext", "-layout", str(src), str(out)]
+    elif suffix == ".docx" and shutil.which("pandoc"):
+        cmd = ["pandoc", "--sandbox", "-f", "docx", "-t", "plain", "-o", str(out), str(src)]
+    else:
+        return None
+    try:
+        subprocess.run(cmd, capture_output=True, timeout=60, stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if out.is_file() and out.stat().st_size > 0:
+        return out
+    out.unlink(missing_ok=True)
+    return None
 
 
 def safe_name(name):
@@ -415,7 +446,9 @@ class Handler(BaseHTTPRequestHandler):
             stem, suf = os.path.splitext(name)
             dest = dest_dir / f"{stem}-{uuid.uuid4().hex[:6]}{suf}"
         dest.write_bytes(raw)
-        return self._json(200, {"path": f"inputs/{dest.name}"})
+        text = extract_text(dest)
+        return self._json(200, {"path": f"inputs/{dest.name}",
+                                "text_path": f"inputs/{text.name}" if text else None})
 
     def _delete_job(self, data):
         """Move outputs/<slug> to outputs/.trash/<slug>-<timestamp> (recoverable, still gitignored)."""
@@ -652,6 +685,10 @@ class Handler(BaseHTTPRequestHandler):
                # skill list (the system prompt points to SKILL.md directly). ~40% less per step.
                "--tools", ",".join(AGENT_TOOLS), "--strict-mcp-config", "--disable-slash-commands",
                "--allowedTools", *allowed_tools()]
+        # Skip ~/.claude/settings.json: its allow rules and hooks would widen the allowlist above.
+        # Opt back in if your login depends on it (e.g. `env` or `apiKeyHelper` set there).
+        if os.environ.get("PREP_UI_USER_SETTINGS") != "1":
+            cmd += ["--setting-sources", "project,local"]
         if session:
             cmd += ["--resume", session]
 
