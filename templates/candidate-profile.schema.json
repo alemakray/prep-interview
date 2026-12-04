@@ -80,6 +80,33 @@
         ]
       }
     },
+    "tool_evidence": {
+      "type": "object",
+      "description": "Opcional. Onde e como cada ferramenta foi usada (empresa ou projeto, o que o candidato fez, o que mudou). Mesma chave de `tools`. Base de toda linha de CV e de toda ponte em resposta",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "restricted_topics": {
+      "type": "array",
+      "description": "Opcional. Assuntos que não podem aparecer no CV nem nas respostas (cliente sob NDA, métrica confidencial). Guarde só um rótulo genérico, nunca o dado sigiloso",
+      "items": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "description": "Rótulo genérico (ex.: 'cliente do setor bancário (NDA)'), sem nome nem número sigiloso"
+          },
+          "safe_answer": {
+            "type": "string",
+            "description": "Como falar do assunto sem expor nada, se ele surgir"
+          }
+        },
+        "required": [
+          "topic"
+        ]
+      }
+    },
     "logistics": {
       "type": "object",
       "properties": {

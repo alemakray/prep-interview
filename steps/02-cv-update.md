@@ -38,7 +38,12 @@ sugestões.
    candidato fornecer um número real.
 4. **Zero invenção.** Só entra o que está no CV ou o que o candidato confirmar
    na conversa. Gap sem experiência real não vira linha de CV: vira uma linha
-   de "estudar antes da entrevista".
+   de "estudar antes da entrevista". Linha nova sobre uma ferramenta precisa de
+   evidência no CV ou em `tool_evidence` do perfil; ferramenta só em
+   `studying` ou `never_used` não entra como experiência.
+   **Assuntos restritos:** nada de `restricted_topics` entra no CV (nome,
+   métrica, projeto). Se uma sugestão depender dele, reescreva de forma
+   genérica ou descarte.
 5. **Sem clichês de CV gerado por IA.** Evite "spearheaded", "leveraged",
    "results-driven", "passionate", "cutting-edge", "drove X% improvement",
    "proven track record", "dynamic".
@@ -54,8 +59,9 @@ sugestões.
 
 Comece pelas `open_questions_for_candidate` do `context.json` (não crie
 perguntas novas sobre o mesmo ponto). Antes de perguntar, consulte também
-`profile/candidate-profile.json` (`tools`,
-`education`, `exit_reasons`): o que já está lá não se pergunta de novo.
+`profile/candidate-profile.json` (`tools`, `tool_evidence`,
+`education`, `exit_reasons`, `restricted_topics`): o que já está lá não se
+pergunta de novo.
 Para cada gap de impacto alto ou médio do `context.json`, faça **uma** pergunta
 objetiva. Mande todas numa única mensagem, no máximo 5:
 
@@ -65,7 +71,8 @@ objetiva. Mande todas numa única mensagem, no máximo 5:
 Pergunte também se existe algum projeto real relevante para a vaga que ficou
 fora do CV. Espere a resposta antes de seguir. Se o candidato responder "não"
 para algum gap, ele fica fora do CV. Salve as respostas no perfil (ex.:
-`tools.<ferramenta> = "never_used"`).
+`tools.<ferramenta> = "never_used"`; se ele usou, o status em `tools` e onde e
+como em `tool_evidence.<ferramenta>`).
 
 ### 2.2 Reformular o resumo (introdução)
 
@@ -145,5 +152,6 @@ pedir a qualquer momento.
 
 - [ ] Toda sugestão se apoia no CV ou em resposta do candidato
 - [ ] Nível e voz do candidato preservados; nenhuma métrica inventada
+- [ ] Nenhum assunto de `restricted_topics` aparece nas sugestões
 - [ ] O resumo passa no teste de discrição
 - [ ] Sugestões impressas completas no chat, sem editar nada

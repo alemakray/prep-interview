@@ -277,6 +277,15 @@ Fica em `profile/`, fora das pastas de vaga e fora do git:
   pretensão salarial, ferramentas que nunca usou, restrições de fuso ou
   contrato. **Leia antes de qualquer etapa** e não pergunte de novo o que já
   está lá. Quando o candidato confirmar um fato novo, salve.
+  - **`tool_evidence`** (opcional): onde e como cada ferramenta foi usada. Toda
+    linha de CV ou ponte em resposta sobre uma ferramenta se apoia nisso ou no
+    CV. Ferramenta em `production` sem evidência: pergunte onde foi, uma vez,
+    antes de usar como argumento.
+  - **`restricted_topics`** (opcional): assuntos que **nunca** aparecem em CV,
+    relatório, resposta modelo ou simulação. Se o assunto surgir, use a
+    `safe_answer`. Salve só um rótulo genérico ("cliente do setor bancário
+    (NDA)"), nunca o nome do cliente nem o número sigiloso; se o candidato
+    contar o dado, não o grave em arquivo nenhum.
 - **`profile/star-stories.md`**: banco de 6 a 8 histórias reais no formato STAR
   (incidente, conflito, liderança, erro, entrega difícil, influência sem
   autoridade, aprendizado rápido, melhoria de processo). Na primeira vez que o
@@ -291,7 +300,9 @@ Sempre que o candidato responder uma pergunta com um fato, salve **na hora**,
 antes de seguir:
 - **Fato sobre ele** (vale para qualquer vaga) → `profile/candidate-profile.json`.
   Exemplos: localização, visto, nível de inglês, motivos de saída, formação,
-  ferramentas usadas ou não, aviso prévio, salário, preferências da simulação.
+  ferramentas usadas ou não (e onde foram usadas, em `tool_evidence`), assuntos
+  que não podem ser citados (`restricted_topics`), aviso prévio, salário,
+  preferências da simulação.
 - **Fato sobre a vaga** → `context.json` da vaga. Exemplos: data da entrevista,
   horas de estudo por dia, nomes dos entrevistadores, oferta recebida,
   sugestões aceitas.
