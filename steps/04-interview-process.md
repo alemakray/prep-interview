@@ -30,7 +30,10 @@ opção 1, mas a candidatura real pode indicar outra).
   confirmou. Antes de tudo, consulte `profile/candidate-profile.json`. Onde
   ainda faltar um fato (motivo de saída, pretensão salarial, data de início),
   deixe um campo **[preencher: …]** em vez de inventar, e salve no perfil
-  quando o candidato informar.
+  quando o candidato informar. As pontes com experiência real saem de
+  `tool_evidence` e de `profile/star-stories.md`. Nenhuma resposta cita um
+  assunto de `restricted_topics`; se a pergunta puxar para ele, a resposta
+  modelo usa a `safe_answer`.
 - **Pesquisa dos entrevistadores (opcional):** se o candidato souber o nome de
   quem vai entrevistá-lo em alguma fase, pesquise o perfil público (LinkedIn,
   posts, palestras, artigos, GitHub). Levante cargo, tempo de casa, trajetória,

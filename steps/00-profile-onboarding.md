@@ -17,7 +17,9 @@ específico dela (ex.: uma tecnologia que nunca apareceu antes).
 
 Crie `profile/cv.md` (cache do CV; ver `AGENT.md`) e preencha, sem perguntar:
 nível, voz, formação, certificações, idiomas e, em `tools`, todas as
-tecnologias do CV como `production`.
+tecnologias do CV como `production`. Em `tool_evidence`, registre para cada
+uma a empresa ou o projeto do CV onde ela aparece, em uma linha (só o que o CV
+diz; não complete com suposição).
 
 ### 0.2 Questionário único
 
@@ -40,6 +42,10 @@ responder de uma vez. Pule o que o CV já respondeu com clareza.
 6. **Objetivo:** tipos de vaga que busca, níveis, setores que prefere ou evita.
 7. **Inglês:** nível autodeclarado e situações em que usa (reuniões,
    documentação, clientes).
+8. **Assuntos restritos (opcional):** existe algo que não pode aparecer no CV
+   nem nas respostas (cliente sob NDA, métrica confidencial, projeto interno)?
+   Peça só um rótulo genérico e como ele prefere falar do assunto se surgir.
+   Não peça o nome do cliente nem o número.
 
 ### 0.3 Banco de histórias STAR
 
@@ -58,6 +64,7 @@ Mostre no chat um resumo do perfil em até ~10 linhas e o que ficou em aberto.
 ## Regras
 
 - O perfil não tem telefone, e-mail nem endereço.
+- `restricted_topics` guarda rótulos genéricos, nunca o dado sigiloso.
 - Tudo que for respondido aqui **não é perguntado de novo** nas vagas.
 - Nas etapas das vagas, pergunte só sobre tecnologias ou fatos que **não estão
   no perfil**, e acrescente as respostas ao perfil (o inventário cresce a cada

@@ -44,7 +44,11 @@ Para cada resposta:
 | Sinal para o entrevistador | o que essa resposta comunica (ownership, senioridade, insegurança…) |
 
 - **Nota de 1 a 5** por resposta, com **uma frase de melhoria** e uma
-  **versão melhorada** curta (usando só fatos reais).
+  **versão melhorada** curta (usando só fatos reais: CV, `tool_evidence` e
+  histórias STAR; nunca um assunto de `restricted_topics`).
+- Se o candidato citar um assunto de `restricted_topics` numa resposta,
+  aponte no feedback e mostre como dizer o mesmo com a `safe_answer`. Não
+  repita o detalhe sigiloso no feedback nem no arquivo da simulação.
 - **No final:** nota geral, os 3 pontos que mais precisam melhorar e se o
   candidato passaria nessa fase (sim / no limite / não), com o motivo.
 

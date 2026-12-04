@@ -650,7 +650,8 @@ const LABELS = {
   updated_at: "Atualizado em", level: "Nível", voice: "Estilo do CV", location: "Localização",
   english_level: "Inglês", education: "Formação", course: "Curso", institution: "Instituição",
   completed: "Concluído", certifications: "Certificações", name: "Nome", valid_until: "Válida até",
-  tools: "Ferramentas", logistics: "Logística", timezone_constraints: "Restrições de horário",
+  tools: "Ferramentas", tool_evidence: "Evidência por ferramenta", restricted_topics: "Assuntos restritos",
+  topic: "Assunto", safe_answer: "Resposta segura", logistics: "Logística", timezone_constraints: "Restrições de horário",
   work_authorization: "Autorização de trabalho", visa_status: "Visto", contract_models_accepted: "Contratos aceitos",
   notice_period: "Aviso prévio", earliest_start: "Início mais cedo", compensation: "Remuneração", current: "Atual",
   minimum_acceptable: "Mínimo aceitável", target_range: "Faixa-alvo", currency: "Moeda", exit_reasons: "Motivos de saída",
@@ -771,6 +772,11 @@ function renderProfileDoc(p) {
   if (Array.isArray(p.exit_reasons) && p.exit_reasons.length) cards.push(["🚪 Motivos de saída", p.exit_reasons.map((r) =>
     `<div class="pf-item"><b>${inline(r.company || "")}</b><span>${inline(r.reason || "")}</span></div>`).join("")]);
   if (Array.isArray(p.interview_history) && p.interview_history.length) cards.push(["🗂️ Histórico de entrevistas", renderValue(p.interview_history)]);
+  const evidence = Object.entries(p.tool_evidence || {}).filter(([, v]) => typeof v === "string" && v.trim());
+  if (evidence.length) cards.push(["🔎 Onde usei cada ferramenta", evidence.sort((a, b) => a[0].localeCompare(b[0])).map(([t, v]) =>
+    `<div class="pf-item"><b>${esc(t)}</b><span>${inline(v)}</span></div>`).join("")]);
+  if (Array.isArray(p.restricted_topics) && p.restricted_topics.length) cards.push(["🔒 Não citar", p.restricted_topics.map((r) =>
+    `<div class="pf-item"><b>${inline(r.topic || "")}</b>${r.safe_answer ? `<span>Se surgir: ${inline(r.safe_answer)}</span>` : ""}</div>`).join("")]);
   h += `<div class="pf-grid">${cards.map(([t, b]) => `<section class="pf-card"><h3>${t}</h3>${b}</section>`).join("")}</div>`;
   const tools = Object.entries(p.tools || {});
   if (tools.length) {
